@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>我的梦幻小岛 · 创作节之约</title><link rel="stylesheet" href="style.css"></head><body>
+<canvas id="world" aria-label="第三人称 3D 海滨创作小镇"></canvas>
+<div id="loading">正在抵达梦幻小岛…</div>
+<header><small>DREAM ISLAND / CREATIVE STORIES</small><h1>我的梦幻小岛</h1><div class="status"><span class="avatar">旅</span><div>创作探索者<div class="bar"><i id="bar"></i></div><small id="chapter">序章 · 创作节的邀请</small></div></div></header>
+<aside id="quest"><small>◆ 当前任务</small><h2 id="questTitle">创作节之约</h2><p id="questText">与前方的岛屿向导交谈，领取创作节邀请。</p><div id="distance"></div><button id="quests">任务手册 J</button></aside>
+<div id="mapbox"><div><small>小岛导航</small><button id="expandMap" aria-label="展开地图">⛶</button></div><canvas id="map" width="240" height="240"></canvas><p id="district">海风大道 · 入岛广场</p><small>▲ 你　◆ 追踪目标　● NPC</small></div>
+<div id="toast" role="status"></div><div id="crosshair">·</div>
+<div id="bottom"><div id="hint">前往广场，寻找头顶 ◆ 的向导</div><button id="interact">E · 与附近人物交谈</button><div class="help">WASD 移动 / 驾驶　·　空格 跳跃 / 刹车　·　F 上下车　·　拖动转向</div></div>
+<nav id="toolbar"><button id="guide">操作指南</button><button id="overview">作品目录</button><button id="home">回到广场</button></nav>
+<div id="vehicleHud" hidden><small>ISLAND TOURING</small><strong id="speed">0</strong><span>km/h</span><p>W / S 油门 · A / D 转向<br>空格 刹车 · F 下车</p></div><div id="actionButtons"><button id="jumpBtn">空格 · 跳跃</button><button id="driveBtn">F · 上车</button></div><div class="arrows"><span></span><button data-key="arrowup">↑</button><span></span><button data-key="arrowleft">←</button><button data-key="arrowdown">↓</button><button data-key="arrowright">→</button></div>
+<dialog id="panel"><button id="close" aria-label="关闭对话">×</button><div id="content"></div></dialog>
+<script src="three.min.js"></script><script src="loaders.js"></script><script src="assets-select.js"></script><script src="hls.min.js"></script><script src="media.js"></script><script src="game.js"></script><script src="expansion.js"></script><script src="world.js"></script><script src="music.js"></script></body></html>

@@ -1,0 +1,172 @@
+/* Campus field atlas. All interface assets are local, including the pen and enamel bezel. */
+.campus-site {
+ --nib:url(campus-nib-32.png) 2 1,auto; --large-nib:url(campus-nib-48.png) 3 1,pointer;
+ --inspect:url(campus-loupe-48.png) 19 19,zoom-in;
+ --panel-ink:#102a32; --paper:#f6edd9; --brass:#dfbd7b; --sea:#93d8c7;
+ --hardware:url(campus-enamel-192.png) 21 stretch; cursor:var(--nib);
+}
+.campus-site :is(button,a,summary,select,input[type=button],input[type=range]) {cursor:var(--large-nib)}
+.campus-site button:disabled {cursor:var(--nib)}
+.campus-site #world {cursor:var(--nib)}
+.campus-site.campus-look-locked #world {cursor:none}
+.campus-site :is(button,a,select,summary,input):focus-visible {outline:2px solid #ffe299;outline-offset:3px}
+.campus-site :is(#quest,#musicBox,#mapbox,#vehicleHud,#stormHud,#toolbar,#compactTools) {
+ background:linear-gradient(125deg,#284b4d 0%,#182f38 55%,#111f2b 100%);
+ border:5px solid #637d73;border-image:var(--hardware);color:var(--paper);
+ box-shadow:0 6px 18px #0a242b32;border-radius:7px;backdrop-filter:none;
+}
+.campus-site :is(#toolbar,#actionButtons,.arrows,#mapbox,#musicBox,#quest) button,
+.campus-site #interact,.campus-site .ring-tools :is(button,.ring-open),.campus-site .ring-head button,.campus-site .ring-info summary,
+.campus-site dialog .actions button,.campus-site .work-checklist button {
+ color:#f3eedf;border:3px solid #617970;border-image:var(--hardware);
+ background:linear-gradient(145deg,#314f51,#20353f);border-radius:5px;backdrop-filter:none;
+ font-weight:550;letter-spacing:.02em;
+}
+.campus-site :is(#toolbar,#actionButtons,.arrows,#mapbox,#musicBox,#quest) button:enabled:hover,
+.campus-site .ring-tools :is(button,.ring-open):hover,.campus-site .ring-head button:hover,
+.campus-site .ring-info summary:hover,.campus-site dialog .actions button:hover,.campus-site .work-checklist button:hover {
+ background:linear-gradient(145deg,#376b63,#243f49);color:#fff2cc;
+}
+.campus-site :is(button,a):active:not(:disabled) {filter:brightness(1.13)}
+.campus-site :is(#guide,#overview,#home,#voiceButton,#campusGyro,#hitboxButton,#campusDiagnosticsButton,#toolbar [data-campus-fullscreen],
+ #toolbar [data-campus-fullscreen]+button,#quests,#jumpBtn,#driveBtn,#strikeBtn,#campusTravel,#compactTools,#weather,#musicToggle,#interact)::before {color:var(--sea)}
+.campus-site header>small {font-size:9px;letter-spacing:.24em;color:#f0e2bf}
+.campus-site header h1 {font-family:"Songti SC","STSong","SimSun",serif;letter-spacing:.13em;color:#fff9e8}
+.campus-site .avatar {width:39px;height:39px;background:#203e42;border:4px solid var(--brass);border-image:var(--hardware);border-radius:5px;color:#f2dba7;--symbol-gap:0;--symbol-size:23px;}
+.campus-site .bar {height:3px;background:#21383abf}
+.campus-site .bar i {background:linear-gradient(90deg,#87d3bd,#e0be80)}
+.campus-site #quest {padding:14px 16px;width:225px;top:158px}
+.campus-site #quest>small,.campus-site .atlas-heading small {color:#ecd1a2;font-size:10px;letter-spacing:.17em;font-weight:600}
+.campus-site #quest h2 {font-family:"Songti SC","STSong","SimSun",serif;letter-spacing:.08em}
+.campus-site #quest p {line-height:1.7;margin:6px 0;color:#dfebe6}
+.campus-site #distance {color:#edd2a2}
+.campus-site #mapbox:not(.expanded) {width:211px;padding:9px 11px;right:20px;top:20px}
+.campus-site #mapbox .atlas-heading {display:flex;align-items:center;justify-content:space-between;grid-area:heading;min-width:0}
+.campus-site #mapbox .atlas-heading small::before {color:#a7d6bf}
+.campus-site #mapbox #expandMap {width:30px;height:30px;min-width:30px;padding:0;display:grid;place-items:center;font-size:0;line-height:1;--symbol-gap:0;--symbol-size:18px}
+.campus-site #mapbox:not(.expanded) #expandMap::before,.campus-site .ring-open::before {
+ content:"";display:inline-block;width:22px;height:22px;background:transparent url(campus-loupe-48.png) 50%/contain no-repeat;
+ vertical-align:middle;-webkit-mask:none;mask:none;
+}
+.campus-site #mapbox:not(.expanded) #expandMap,.campus-site #panel .ring-open {cursor:var(--inspect)}
+.campus-site #mapbox #map {display:block;width:100%;height:auto;aspect-ratio:1;margin:7px 0 5px;border-radius:3px;box-shadow:0 0 0 1px #d2b87c80;grid-area:chart}
+.campus-site #district {color:var(--paper);font-weight:600;grid-area:district}
+.campus-site #mapbox:not(.expanded) #district {margin:7px 0}
+.campus-site #mapbox .atlas-legend {grid-area:legend;display:flex;justify-content:flex-start;align-items:center;gap:5px 8px;flex-wrap:wrap;color:#dce5d9;font-size:10px;line-height:1.35}
+.atlas-legend span {display:inline-flex;align-items:center;gap:3px}
+.atlas-legend i {display:inline-block;width:6px;height:6px}
+.atlas-you {background:#98e6d6;clip-path:polygon(50% 0%,100% 100%,50% 73%,0 100%)}
+.atlas-goal {background:#efbd66;transform:rotate(45deg)}.atlas-door {outline:1px solid #9bd8b6;background:#317f69}.atlas-person {border-radius:50%;background:#edd0bf}
+.campus-site #mapbox #weather {grid-area:weather;width:100%;margin-top:7px;padding:4px 2px;font-size:10px;color:#ddeddf}
+.campus-site #mapbox.campus-atlas.expanded {
+ --chart:min(59vw,68dvh,590px);display:grid;grid-template-columns:var(--chart) minmax(137px,192px);
+ grid-template-rows:auto auto auto 1fr auto;grid-template-areas:"heading heading" "chart district" "chart legend" "chart trip" "chart weather";
+ align-items:start;gap:10px 18px;position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);
+ width:max-content;max-width:calc(100vw - 18px);max-height:calc(100dvh - 14px);padding:14px;overflow:auto;z-index:6;box-shadow:0 14px 55px #07141d82;
+}
+.campus-site #mapbox.campus-atlas.expanded #map {width:var(--chart);height:var(--chart);margin:0;cursor:var(--large-nib)}
+.campus-site #mapbox.campus-atlas.expanded #district {margin:4px 0 0;font-family:"Songti SC","SimSun",serif;font-size:16px;color:#fff0c9}
+.campus-site #mapbox.campus-atlas.expanded #campusTrip {grid-area:trip;display:flex;align-items:stretch;flex-direction:column;margin:1px 0;gap:8px}
+.campus-site #campusPlace {background:#122e36;border-color:#65857a;color:#faf1d9;padding:4px 6px;font-size:12px}
+.campus-site #mapbox #campusTravel {background:#34594e}
+.campus-site #musicBox {right:20px;top:337px;width:211px;padding:8px 10px}
+.campus-site #musicBox #musicToggle {background:#284b47}
+.campus-site #musicVolume {accent-color:#b4daca}
+.campus-site #toolbar {padding:5px;display:grid;grid-template-columns:repeat(2,max-content);gap:3px;left:20px;bottom:25px}
+.campus-site #toolbar button {padding:4px 7px;text-align:left;font-size:11px;white-space:nowrap}
+.campus-site #actionButtons button,.campus-site .arrows button {min-height:34px}
+.campus-site .arrows button {display:grid;place-items:center;font-size:0;--symbol-size:16px;--symbol-gap:0;min-width:0;}
+.campus-site #actionButtons #strikeBtn {background:linear-gradient(145deg,#5b5242,#353d42)}
+.campus-site #strikeBtn::before {color:#f0ca88}
+.campus-site #hint,.campus-site #roomBadge,.campus-site #toast.visible {
+ background:#172f38eb;border:3px solid #739186;border-image:var(--hardware);color:#f3eedf;border-radius:5px;
+}
+.campus-site #interact {border-width:4px;background:linear-gradient(135deg,#e9dcc1,#d6c29b);color:#183e3b}
+.campus-site #interact::before {color:#365b4d}
+.campus-site #vehicleHud strong {color:#f5dbab;line-height:1.05}
+.campus-site #driveGear {color:#b8e1c9}
+.campus-site.campus-driving #strikeBtn {display:none}
+.campus-site #panel:not(.ring-mode),.campus-site :is(#campusRecovery,#campusDiagnostics) {
+ background:#f4efdf;color:#263e3c;border:7px solid #a6a48c;border-image:var(--hardware);border-radius:7px;
+}
+.campus-site dialog::backdrop {background:#10232cbb;backdrop-filter:blur(4px)}
+.campus-site #panel h2 {font-family:"Songti SC","STSong","SimSun",serif}
+.campus-site #panel .card {background:#e7e6d5;border:5px solid #8f9f8a;border-image:var(--hardware);border-radius:6px}
+.campus-site #panel .card:hover {background:#d8e5d7}
+.campus-site #panel #close {width:34px;height:34px;display:grid;place-items:center;padding:0;font-size:0;color:#e6dfcb;background:#264340;border:3px solid #829685;border-image:var(--hardware);border-radius:4px;--symbol-size:16px;--symbol-gap:0}
+.campus-site #panel :is([data-prev],[data-next]) {font-size:0;--symbol-size:18px;--symbol-gap:0}
+.campus-site .ring-open {display:inline-flex;align-items:center;gap:.4em}.campus-site .ring-open::before {width:23px;height:23px}
+.campus-site #campusIntro :is(.intro-skip,.intro-fullscreen) {border:4px solid #7b8f84;border-image:var(--hardware);border-radius:7px;background-color:#192c41c9}
+.campus-site .intro-fullscreen {background-image:url(campus-symbol-fullscreen.png);background-position:10px center;background-size:15px;background-repeat:no-repeat;padding-left:32px}
+@media (max-width:760px) {
+ .campus-site #mapbox:not(.expanded) {width:142px;right:10px;top:12px;padding:6px}
+ .campus-site #musicBox {width:142px;top:239px;right:10px}
+ .campus-site #quest {top:141px;left:12px;width:min(177px,45vw);padding:9px}
+ .campus-site #toolbar {left:8px;bottom:120px;grid-template-columns:max-content}
+ .campus-site #mapbox .atlas-legend {gap:4px;font-size:9px}
+}
+@media (max-width:580px) and (orientation:portrait) {
+ .campus-site #mapbox.campus-atlas.expanded {
+  --chart:min(calc(100vw - 50px),calc(100dvh - 235px),460px);
+  grid-template-columns:var(--chart);grid-template-rows:auto;
+  grid-template-areas:"heading" "chart" "district" "legend" "trip" "weather";gap:6px;padding:10px;
+ }
+ .campus-site #mapbox.campus-atlas.expanded #campusTrip {flex-direction:row}
+}
+.campus-site.campus-compact #quest {top:36px;left:8px;width:min(166px,42vw);padding:5px 7px}
+.campus-site.campus-compact #quest h2 {font-size:13px}
+.campus-site.campus-compact #mapbox:not(.expanded) {top:7px;right:7px;width:115px;padding:3px 5px}
+.campus-site.campus-compact #mapbox:not(.expanded) #map {width:100%;height:auto;aspect-ratio:1;margin:3px 0}
+.campus-site.campus-compact #mapbox:not(.expanded) :is(.atlas-legend,#weather) {display:none}
+.campus-site.campus-compact #mapbox:not(.expanded) #expandMap {width:23px;height:22px;min-width:23px}
+.campus-site.campus-compact #mapbox:not(.expanded) #expandMap::before {width:15px;height:15px}
+.campus-site.campus-compact #toolbar,.campus-site.campus-compact #musicBox {display:none}
+.campus-site.campus-compact.campus-tools-open #toolbar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));left:9px;bottom:53px;width:207px;padding:4px}
+.campus-site.campus-compact.campus-tools-open #toolbar button {padding:4px;font-size:10px}
+.campus-site.campus-compact.campus-tools-open #musicBox {display:block;right:auto;top:auto;left:222px;bottom:53px;width:min(140px,calc(100vw - 231px))}
+.campus-site.campus-compact #actionButtons {flex-flow:row wrap;justify-content:flex-end;max-width:150px;gap:3px}
+.campus-site.campus-compact #actionButtons button {min-width:0;min-height:30px;padding:3px 5px;font-size:10px}
+.campus-site.campus-compact #compactTools {border-width:4px}
+.campus-site.campus-compact #vehicleHud {right:126px}
+@media (max-height:460px) and (orientation:landscape) {
+ .campus-site #mapbox.campus-atlas.expanded {--chart:min(57vw,calc(100dvh - 76px));padding:6px 9px;gap:4px 12px}
+}
+@media (prefers-reduced-motion:reduce) {
+ .campus-site :is(#toolbar,#actionButtons,.arrows,.ring-tools) button {transition:none}
+}
+.campus-site.campus-large-cursor {--nib:url(campus-nib-48.png) 3 1,auto}
+.campus-cursor-settings {display:flex;align-items:center;gap:15px;border:1px solid #9cae9d;margin:18px 0 0;padding:8px 12px}
+.campus-cursor-settings legend {padding:0 5px;font-size:13px;font-weight:650}
+.campus-cursor-settings label {display:inline-flex;align-items:center;gap:5px;cursor:var(--large-nib)}
+.campus-cursor-settings input {accent-color:#376857}
+.campus-site:not(.campus-compact) #musicBox {top:calc(var(--atlas-bottom,327px) + 9px)}
+.campus-site :is(#mapbox:not(.expanded) #expandMap,.ring-open)::before {
+ background-image:image-set(url(campus-loupe-48.png) 1x,url(campus-loupe-160.png) 3x);
+}
+.campus-site #mapbox .atlas-places {display:none}
+.campus-site #mapbox.campus-atlas.expanded .atlas-places {display:grid;gap:3px}
+.campus-site #mapbox.campus-atlas.expanded .atlas-places button {
+ width:100%;display:flex;align-items:center;justify-content:flex-start;gap:5px;min-height:31px;
+ background:#1b393d;border:1px solid #597267;border-radius:3px;padding:4px 7px;text-align:left;font-size:12px;
+}
+.campus-site #mapbox .atlas-places button::before {color:var(--sea);--symbol-gap:0}
+.campus-site #mapbox .atlas-places button small {margin-left:auto;font:10px system-ui;color:#c1d3be;letter-spacing:0;white-space:nowrap}
+.campus-site #mapbox.campus-atlas.expanded .atlas-places button[aria-pressed=true] {color:#fff3c8;background:#395644;border-color:#cfb17f}
+@media (min-width:581px) and (min-height:445px) {
+ .campus-site #mapbox.campus-atlas.expanded #campusPlace {position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);min-height:0}
+ .campus-site #mapbox.campus-atlas.expanded #campusPlace:focus-visible {position:static;clip-path:none;width:auto;height:32px}
+}
+@media (max-width:580px), (max-height:444px) {.campus-site #mapbox.campus-atlas.expanded .atlas-places {display:none}}
+.campus-site #panel.exhibit-mode:not(.ring-mode) {background:#152e34;color:#f6edda;border-image:var(--hardware)}
+.campus-site #panel.exhibit-mode .list .card {background:#203b3e;color:#f3ebd8;border:3px solid #759788;border-image:var(--hardware)}
+.campus-site #panel.exhibit-mode :is(.list .card img,video,iframe.mini-game,#content>img,.project-sheet img,.gallery img) {border-image:var(--hardware)}
+.campus-site #panel:not(.ring-mode) button:not(.card):not(#close) {border:3px solid #738e80;border-image:var(--hardware)}
+.campus-site #campusQuality::before {color:var(--sea)}
+.campus-site.campus-driving .arrows :is([data-key=arrowup],[data-key=arrowdown]) {font-size:11px;display:flex;align-items:center;justify-content:center;padding-inline:2px}
+.campus-site.campus-driving .arrows :is([data-key=arrowup],[data-key=arrowdown])::before {display:none}
+.campus-site.campus-driving .arrows :is([data-key=arrowleft],[data-key=arrowright]) {font-size:0}
+.campus-site.campus-driving.campus-tools-open :is(#toolbar,#musicBox) {bottom:calc(106px + env(safe-area-inset-bottom))}
+
+
+.campus-site.campus-edge-look #world {cursor:none}
+.atlas-legend i.atlas-car {width:5px;height:9px;border-radius:2px;background:#518195;box-shadow:0 0 0 1px #d8e5d7}

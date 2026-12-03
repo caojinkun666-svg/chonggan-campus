@@ -1,0 +1,134 @@
+/* The night scene shares a horizon with the cover. The chart keeps its own quieter field. */
+.campus-site {
+ --scene:url("campus-reverie.webp");
+ --stars:url("campus-celestial.webp");
+ --sea:#a9f1ef;
+ --sky-ink:#111b36;
+ --rim:#9facd1;
+ --panel-shadow:inset 0 1px #dff5ff55,inset 0 0 0 3px #849bda15,0 5px 18px #10182d55;
+ --button-edge:inset 0 1px #eefbff38,inset 0 -1px #06132c8c,0 2px 4px #0b14282e;
+ --lacquer:linear-gradient(102deg,#101a36e8 0%,#17213ab8 43%,#1b234837 78%,#1b143c31),
+   var(--scene) 76% 58% / cover no-repeat,#192547;
+ --atlas-surface:linear-gradient(113deg,#0c20375c,#1723431c 60%,#52437c16),
+   var(--stars) 74% 48% / cover no-repeat,#132441;
+ --keycap:linear-gradient(108deg,#12213edb,#1a2b48b8 44%,#39355b73),
+   var(--scene) 58% 32% / 190% auto no-repeat,#1c304c;
+ --moon:linear-gradient(110deg,#def9f7eb,#c3e2ffe8 44%,#e6c8f5bd),
+   var(--scene) 85% 31% / 190% auto no-repeat,#c5dfee;
+ --dialog-surface:linear-gradient(105deg,#101b35eb 0%,#182341d8 45%,#192542a1 78%,#22264275),
+   var(--scene) 69% 68% / cover no-repeat,#14233b;
+ --dark-mat:linear-gradient(100deg,#12233b75,#20244044),var(--stars) center / cover no-repeat,#132543;
+}
+.campus-site :is(#quest,#mapbox,#musicBox,#vehicleHud,#stormHud,#toolbar,#compactTools) {
+ color:#f1f7ff;background:var(--lacquer);border:1px solid #a7b7d8b5;border-radius:8px;
+ box-shadow:var(--panel-shadow);
+}
+.campus-site #quest {border-inline-start:3px solid #b9e9ef}
+.campus-site #quest p,.campus-site #mapbox #district,.campus-site #musicStatus,
+.campus-site #stormHud :is(small,span),.campus-site #musicBox label {color:#e4f2ff;text-shadow:0 1px 3px #08182a}
+.campus-site #quest>small,.campus-site #distance,.campus-site .atlas-heading small {color:#f4dbb1;text-shadow:0 1px 3px #091430}
+.campus-site #mapbox,.campus-site #stormHud {background:var(--atlas-surface)}
+.campus-site #vehicleHud {
+ background:radial-gradient(circle at 50% 24%,transparent 38px,#c9c8ff59 39px,transparent 40px,transparent 45px,#abe8ee36 46px,transparent 47px),var(--atlas-surface);
+}
+.campus-site #mapbox #map {
+ border:1px solid #a7d5e49c;outline:1px solid #182c4e;box-shadow:0 0 0 3px #a4bbef1c,0 4px 11px #040e2b82;
+}
+.campus-site #mapbox .atlas-heading small::before {color:#a9f1ef}
+.campus-site #mapbox .atlas-legend {color:#e4f3ff}
+.campus-site .atlas-legend .atlas-you {background:#9ff9f7}
+.campus-site .atlas-legend .atlas-goal {background:#ffc879}
+.campus-site .atlas-legend .atlas-door {background:#9fe5ee;outline:1px solid #395b78}
+.campus-site .atlas-legend .atlas-person {background:#deb8f0}
+.campus-site .atlas-legend .atlas-car {background:#91bafd;box-shadow:0 0 0 1px #253c63}
+.campus-site .avatar {border:1px solid #c2d9ef;border-radius:50%;background:var(--keycap);box-shadow:inset 0 0 0 2px #39516c,inset 0 0 0 3px #a6c3ce}
+.campus-site .bar i {background:linear-gradient(90deg,#8ce1ec,#c9aeef,#f6daad)}
+.campus-site :is(#hint,#toast.visible,#roomBadge) {
+ background:var(--lacquer);color:#f7f6ff;border:1px solid #adbad0;border-radius:6px;box-shadow:var(--button-edge);text-shadow:0 1px 3px #08182d;
+}
+.campus-site :is(#toolbar,#actionButtons,.arrows,#mapbox,#musicBox,#quest) button,
+.campus-site #panel:not(.ring-mode) button:not(.card):not(#close),
+.campus-site :is(#panel .ring-tools,#panel .ring-head) :is(button,summary,.ring-open),
+.campus-site :is(#campusRecovery,#campusDiagnostics) button,.campus-site #panel #close,
+.campus-site #panel .ring-picker select,.campus-site :is(#campusPlace,.project-controls select),
+.campus-site #mapbox :is(#weather,#campusTravel),.campus-site #musicBox #musicToggle,
+.campus-site #mapbox.campus-atlas.expanded .atlas-places button {
+ border:1px solid #8d9eb9;border-radius:5px;color:#f0f7ff;background:var(--keycap);
+ box-shadow:var(--button-edge);text-shadow:0 1px 2px #091631;
+}
+.campus-site :is(select,option) option {color:#f4f7ff;background:#233851}
+.campus-site #actionButtons #strikeBtn {background:linear-gradient(105deg,#362129ab,#452a2d85),var(--keycap);border-color:#d3aeae}
+.campus-site #interact,.campus-site #panel .ring-tools .ring-open,
+.campus-site #campusIntro .menu-action.primary {
+ background:var(--moon);color:#152440;text-shadow:none;border:1px solid #e9fafa;box-shadow:var(--button-edge);
+}
+.campus-site #mapbox.campus-atlas.expanded .atlas-places button[aria-pressed=true] {
+ background:linear-gradient(105deg,#264869b8,#4a387dbb),var(--keycap);color:#fff4da;border-color:#cbe8ff;
+}
+.campus-site #mapbox .atlas-places button small {color:#d9e7ff}
+.campus-site #mapbox .atlas-places button[data-place=pagoda]::before {
+ content:'';width:14px;height:14px;flex:none;background:#b4edf1;
+ clip-path:polygon(50% 2%,58% 20%,76% 34%,62% 34%,70% 47%,90% 58%,68% 58%,74% 69%,99% 82%,61% 82%,61% 95%,39% 95%,39% 82%,1% 82%,26% 69%,32% 58%,10% 58%,30% 47%,38% 34%,24% 34%,42% 20%);
+}
+.campus-site :is(button,summary,a):focus-visible {outline:2px solid #ffe1a6;outline-offset:2px}
+.campus-site #campusIntro .menu-settings,.campus-site #campusIntro .intro-fullscreen-note:not(:empty) {
+ background:var(--dialog-surface);border:1px solid #aec1e1ad;box-shadow:var(--panel-shadow);
+}
+.campus-site #campusIntro :is(.menu-action:not(.primary),.intro-skip,.intro-fullscreen) {
+ background:var(--keycap);color:#f3f7ff;border:1px solid #b6b7d1bc;box-shadow:var(--button-edge);border-radius:5px;
+}
+.campus-site #campusIntro .intro-fullscreen {
+ background:url("campus-symbol-fullscreen.png") 10px center / 15px no-repeat,var(--keycap);
+}
+.campus-site #campusIntro .menu-role {border:1px solid #afbdda;border-radius:8px;box-shadow:var(--panel-shadow)}
+.campus-site #campusIntro .menu-role[aria-pressed=true] {border:2px solid #ceeff2;box-shadow:0 0 0 1px #5d6696}
+.campus-site #campusIntro .menu-role span {background:var(--lacquer);border-top:1px solid #b5c8e18f}
+.campus-site #campusIntro .menu-role[data-avatar=mentor] span {background:var(--atlas-surface)}
+.campus-site #campusIntro .story-caption {
+ width:fit-content;padding:6px 14px;border-left:2px solid #d4c9ef;background:var(--dialog-surface);text-shadow:0 1px 4px #091428;
+}
+.campus-site #campusIntro .story-caption .menu-series {color:#f1d9bf}
+.campus-site #loading,.campus-site #campusDiagnostics {background:var(--atlas-surface)!important;color:#f0f5ff!important}
+.campus-site #panel:not(.ring-mode),.campus-site #campusRecovery {
+ color:#f5f5ff;background:var(--dialog-surface);border:1px solid #acb5d5;border-radius:9px;
+ box-shadow:inset 0 0 0 3px #c0d4ff1c,0 18px 60px #080f247a;
+}
+.campus-site #panel:not(.ring-mode) #content p {color:#eff3ff;text-shadow:0 1px 3px #10172d}
+.campus-site #panel:not(.ring-mode) :is(h2,h3) {color:#f8f4ff}
+.campus-site #panel:not(.ring-mode) :is(small,.caption) {color:#c4e4f0}
+.campus-site #panel:not(.ring-mode) a:not(.card):not([data-work-launch]) {color:#b7eaff}
+.campus-site #panel:not(.ring-mode) :is(.choice,.campus-cursor-settings,.storm-log) {
+ color:#eef4ff;border:1px solid #8899c4;border-left:3px solid #adcfe9;border-radius:5px;
+ background:linear-gradient(105deg,#132543ad,#1c29488a),var(--atlas-surface);
+}
+.campus-site #panel:not(.ring-mode) .storm-log :is(p,small,h2,h3) {color:#eef4ff}
+.campus-site #panel:not(.ring-mode) .voice-controls {border-bottom:1px solid #a1c3dd55;padding-bottom:8px;color:#cbe5f8}
+.campus-site #panel.exhibit-mode:not(.ring-mode) {background:var(--dialog-surface)}
+.campus-site #panel .list .card,.campus-site #panel.exhibit-mode .list .card {
+ color:#f7f7ff;background:var(--atlas-surface);border:1px solid #95a7c2;
+ box-shadow:inset 0 0 0 2px #d6e8fa22,0 2px 5px #07132444;border-radius:6px;
+}
+.campus-site #panel.exhibit-mode .list .card span {color:#c9e4fa}
+.campus-site #panel.exhibit-mode .list .card img {border-width:3px;border-image:var(--museum-rail);background:var(--dark-mat)}
+.campus-site #panel .list .card div {border-top:1px solid #b8b9d477}
+.campus-site #panel.exhibit-mode .project-sheet figcaption {background:var(--lacquer);color:#f4f5ff}
+.campus-site #panel :is(.ring-head,.ring-info>div) {background:var(--lacquer)}
+.campus-site #panel .ring-gallery {background:var(--atlas-surface)}
+.campus-site #panel .ring-head {border-bottom-color:#a6b7d58b}
+.campus-site #panel .ring-tools {border-top-color:#b2abd198}
+.campus-site #panel .ring-stage::before {
+ background:linear-gradient(0deg,#0e133bcc,transparent 42%,#10234455),var(--scene) center 57% / cover no-repeat,#17213c;
+}
+.campus-site #panel .ring-card,.campus-site #panel .ring-card :is(img,video),
+.campus-site #panel.exhibit-mode :is(.gallery img,.project-sheet img,iframe.mini-game,video,#content>img) {background:var(--dark-mat)}
+@media (hover:hover) {
+ .campus-site :is(#toolbar,#actionButtons,.arrows,#mapbox,#musicBox,#quest) button:enabled:hover,
+ .campus-site #panel button:enabled:not(.card):hover,.campus-site #campusIntro .menu-action:hover {
+  border-color:#c8f6ff;box-shadow:inset 0 1px #f1e4ff60,inset 0 0 0 1px #cef4ff32,0 2px 6px #10254055;
+ }
+ .campus-site #panel .list .card:hover {border-color:#c3e9ff;box-shadow:inset 0 0 0 1px #c3e9ff}
+}
+@media (max-width:580px),(max-height:460px) {
+ .campus-site #campusIntro .story-caption {padding:3px 8px}
+ .campus-site #panel .ring-head {box-shadow:0 1px #d1d5fa28}
+}

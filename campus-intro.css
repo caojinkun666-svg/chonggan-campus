@@ -1,0 +1,150 @@
+#campusIntro {
+  --ivory: #fff6e8;
+  --fine: #e8dbb465;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  isolation: isolate;
+  overflow: hidden;
+  background: #16172b;
+  color: var(--ivory);
+  font: 15px/1.5 "Microsoft YaHei", "PingFang SC", sans-serif;
+  --gutter: clamp(22px, 7vw, 116px);
+}
+#campusIntro [hidden]{display:none!important}
+#campusIntro button, #campusIntro input{font:inherit}
+#campusIntro button{
+  appearance:none; min-height:44px; color:inherit; text-align:left;
+  cursor:pointer; border:0; border-radius:0; background:transparent;
+}
+#campusIntro :is(input,button):focus-visible{outline:2px solid #fff3cc;outline-offset:4px}
+#campusIntro .menu-content button:focus-visible{outline:2px solid #b5d9f2;outline-offset:-4px}
+#campusIntro button:disabled{opacity:.45;cursor:wait}
+#campusIntro .intro-art, #campusIntro .intro-shade, #campusIntro .intro-dream{
+  position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
+}
+#campusIntro .intro-art{
+  inset:-3%; width:106%; height:106%; z-index:-3; background:#28243b url('campus-intro-dream.webp') 56% center/cover no-repeat;
+  animation:campus-menu-arrive 2s ease-out both;
+}
+#campusIntro .intro-dream{z-index:-2}
+#campusIntro .intro-shade{
+  z-index:-1;
+  background:linear-gradient(90deg,#101324e8 0%,#14182bb0 28%,#1517284a 53%,transparent 84%),
+             linear-gradient(0deg,#0b1429ad,transparent 32%,transparent 85%,#141e3780);
+}
+#campusIntro .intro-credit {
+  position:absolute; top:max(24px,env(safe-area-inset-top)); left:var(--gutter); color:#f4e5ce;
+  display:flex; align-items:center; gap:12px; font:600 10px/1.5 Arial,sans-serif; letter-spacing:.24em;
+}
+#campusIntro .intro-credit i{width:26px;height:1px;background:#eadbbba3}
+#campusIntro .intro-display {
+  position:absolute; top:max(15px,env(safe-area-inset-top)); right:var(--gutter);
+  z-index:3; display:grid; justify-items:end; gap:6px; pointer-events:none;
+}
+#campusIntro .intro-fullscreen{
+  pointer-events:auto; padding:0 18px; border:1px solid var(--fine); border-radius:24px;
+  background:#11192dbd; color:#f1ecdf; font-size:13px; letter-spacing:.06em;
+}
+#campusIntro .intro-fullscreen-note:not(:empty){
+  max-width:min(22em,72vw); padding:9px 14px; color:#fff4dc; background:#191d30f2; font-size:13px;
+}
+#campusIntro .menu-content {
+  position:absolute; left:var(--gutter); right:var(--gutter); top:50%; transform:translateY(-46%);
+  overflow:auto; max-height:calc(100% - 146px); scrollbar-width:thin;
+}
+#campusIntro .menu-series{margin:0 0 13px;color:#ead9b7;font-size:13px;letter-spacing:.22em}
+#campusIntro h1 {
+  margin:0; color:var(--ivory); font:500 clamp(48px,6.5vw,100px)/1.2 "Songti SC","STSong","SimSun",serif;
+  letter-spacing:.065em; text-shadow:0 2px 25px #221f3860;
+}
+#campusIntro .menu-sub{margin:16px 0 30px; color:#ede7e3;letter-spacing:.14em;font-size:clamp(14px,1.3vw,20px)}
+#campusIntro .menu-nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:22px}
+#campusIntro .menu-action{
+  min-width:96px; padding:11px 22px; border:1px solid var(--fine);
+  border-radius:4px; color:#fff2de; text-align:center; background:#181b2fc9;
+  font-size:15px; letter-spacing:.08em; transition:background .18s, color .18s;
+}
+#campusIntro .menu-action.primary{color:#252428;border-color:#e9d8b5;background:#f0dfb9;font-weight:700}
+#campusIntro .menu-action.primary::after{content:'→';margin-left:22px;letter-spacing:0}
+#campusIntro .menu-action[data-menu="library"]{padding-inline:10px;letter-spacing:0}
+#campusIntro[data-phase="library"] .menu-content{transform:translateY(-50%);max-height:calc(100% - 100px)}
+#campusIntro .library-screen{
+  box-sizing:border-box;width:min(100%,760px);margin:auto;padding:clamp(10px,2vw,20px);
+  background:linear-gradient(130deg,#17243af7,#101424fa);border:1px solid #a8bac780;border-radius:10px;
+}
+#campusIntro .library-screen h2{margin:0 0 10px;font:500 clamp(18px,2.5vw,28px)/1.3 "Songti SC","SimSun",serif;color:var(--ivory)}
+#campusIntro .library-screen video{display:block;width:100%;aspect-ratio:568/320;max-height:calc(100vh - 266px);object-fit:contain;background:#070b14}
+#campusIntro .library-screen .menu-action{margin-top:10px}
+@media (hover:hover){
+  #campusIntro .menu-action:hover,#campusIntro .intro-fullscreen:hover{background:#35344b}
+  #campusIntro .menu-action.primary:hover{background:#fff0ce}
+  #campusIntro .menu-role:hover{border-color:#e8d8bb}
+}
+#campusIntro .menu-load{
+  position:absolute; left:var(--gutter); bottom:max(18px,env(safe-area-inset-bottom));
+  display:flex; align-items:center; gap:12px; font-size:12px;color:#e5dfd5;
+}
+#campusIntro .menu-load progress{width:72px;height:3px;accent-color:#eadbbf}
+#campusIntro .menu-roles{display:flex;gap:14px;margin-top:18px}
+#campusIntro .menu-role {
+  position:relative; width:clamp(125px,17vw,240px); overflow:hidden; padding:0;
+  border:1px solid #bab3ac85; border-radius:5px; background:#28353b; color:#f8f0de;
+}
+#campusIntro .menu-role[aria-pressed=true]{border:2px solid #f1d496;box-shadow:0 0 0 1px #493b1f}
+#campusIntro .menu-role[aria-pressed=true]::before {
+  content:'✓';position:absolute;right:8px;top:8px;z-index:1;width:22px;height:22px;
+  display:grid;place-items:center;border-radius:50%;background:#f1d496;color:#322b26;font-weight:bold;
+}
+#campusIntro .menu-role img{
+  display:block;width:100%;height:clamp(88px,23vh,205px);object-fit:cover;object-position:center 35%;
+  background:radial-gradient(ellipse at 50% 80%,#59736e,#29363e);
+}
+#campusIntro .menu-role[data-avatar=mentor] img{background:radial-gradient(ellipse at 50% 80%,#827267,#35353c)}
+#campusIntro .menu-role span {display:grid;padding:10px 12px;gap:1px;background:#182329}
+#campusIntro .menu-role b{font-family:"Songti SC","SimSun",serif;font-size:clamp(16px,1.8vw,23px);font-weight:500}
+#campusIntro .menu-role small {font-size:12px;color:#d7cfbd}
+#campusIntro .menu-notice{margin:10px 0;color:#ffe9a5}
+#campusIntro .menu-notice:empty{display:none}
+#campusIntro .menu-settings{max-width:365px;margin-top:22px;padding:18px;background:#151b2ce3;border:1px solid var(--fine);border-radius:5px}
+#campusIntro .menu-settings label{display:grid;grid-template-columns:1fr auto;gap:0 12px;margin-bottom:10px}
+#campusIntro .menu-settings label:last-child{margin:0}
+#campusIntro .menu-settings input{width:100%;grid-column:span 2;min-height:28px;accent-color:#f0d89d}
+#campusIntro .menu-settings output{color:#eed7a2;font-variant-numeric:tabular-nums}
+#campusIntro[data-phase=story] .menu-content {
+  inset:auto var(--gutter) max(5.5vh,env(safe-area-inset-bottom)) var(--gutter); transform:none; overflow:visible; max-height:none;
+}
+#campusIntro[data-phase=story] .intro-art{animation:campus-story-push 12s ease-in-out both}
+#campusIntro[data-phase=story] .intro-shade{
+  background:linear-gradient(0deg,#060c17ef 0%,#08111ec9 13%,#10172a30 42%,transparent 68%,#0c122a88 100%);
+}
+#campusIntro.story-live{background:transparent}
+#campusIntro.story-live .intro-art,#campusIntro:not([data-phase=home]) .intro-dream{visibility:hidden}
+body.campus-story-live>:not(#world,#campusIntro,dialog,script){visibility:hidden}
+#campusIntro .story-caption {max-width:43em}
+#campusIntro .story-caption h2{margin:0;color:#fff8e7;font:500 clamp(18px,2vw,32px)/1.55 "Songti SC","SimSun",serif;text-shadow:0 2px 10px #0a1225}
+#campusIntro .story-foot{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-top:17px}
+#campusIntro .story-bars{display:flex;gap:4px;width:clamp(85px,18vw,230px)}
+#campusIntro .story-bars i{height:2px;background:#fff4c34f;flex:1;position:relative}
+#campusIntro .story-bars i::after{content:'';position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--progress,0));background:#efd397}
+@keyframes campus-menu-arrive{from{transform:scale(1.04)}to{transform:scale(1)}}
+@keyframes campus-story-push{from{transform:scale(1) translateX(0)}to{transform:scale(1.12) translateX(-2%)}}
+@media(max-height:560px){
+  #campusIntro .intro-credit{top:18px}#campusIntro .intro-display{top:7px}
+  #campusIntro .menu-content{max-height:calc(100% - 89px);transform:translateY(-42%)}
+  #campusIntro h1{font-size:clamp(28px,7.5vh,46px)}#campusIntro .menu-series{margin-bottom:4px}
+  #campusIntro .menu-roles,#campusIntro .menu-settings,#campusIntro .menu-nav{margin-top:8px}
+  #campusIntro .menu-sub{margin:8px 0 16px}#campusIntro .menu-role img{height:clamp(48px,18vh,89px)}
+  #campusIntro .menu-role span{padding:4px 10px}#campusIntro .menu-load{bottom:3px}
+  #campusIntro .story-foot{margin-top:8px}
+}
+@media(min-width:501px) and (min-height:561px){
+  #campusIntro .menu-role img{height:clamp(131px,17.85vw,252px)}
+}
+@media(max-width:500px){
+  #campusIntro .intro-credit{font-size:8px;gap:6px;letter-spacing:.14em}
+  #campusIntro .intro-credit i{width:16px}#campusIntro .menu-action{padding:10px 15px;min-width:72px}
+  #campusIntro .menu-roles{gap:10px}#campusIntro .menu-role{width:min(44%,170px)}
+}
+@media(prefers-reduced-motion:reduce){#campusIntro *,#campusIntro *::after{animation:none!important;transition:none!important}}
+

@@ -1,0 +1,90 @@
+/* Raster symbols share one small request; masks inherit the active control color. */
+#guide::before,#quests::before{--campus-symbol: 0.0000% 0.0000%;}
+#overview::before{--campus-symbol: 14.2857% 0.0000%;}
+#home::before{--campus-symbol: 28.5714% 0.0000%;}
+#voiceButton::before,.voice-controls button::before{--campus-symbol: 42.8571% 0.0000%;}
+#campusGyro::before{--campus-symbol: 57.1429% 0.0000%;}
+button[data-campus-fullscreen]+button::before{--campus-symbol: 71.4286% 0.0000%;}
+#hitboxButton::before{--campus-symbol: 85.7143% 0.0000%;}
+#compactTools::before{--campus-symbol: 100.0000% 0.0000%;}
+button[data-campus-fullscreen]::before{--campus-symbol: 0.0000% 25.0000%;}
+button[data-campus-fullscreen][aria-pressed=true]::before{--campus-symbol: 14.2857% 25.0000%;}
+#interact::before{--campus-symbol: 28.5714% 25.0000%;}
+#jumpBtn::before{--campus-symbol: 42.8571% 25.0000%;}
+#driveBtn::before{--campus-symbol: 57.1429% 25.0000%;}
+#strikeBtn::before{--campus-symbol: 71.4286% 25.0000%;}
+#campusTravel::before,[data-quest-next]::before{--campus-symbol: 85.7143% 25.0000%;}
+.avatar::before,.atlas-heading small::before{--campus-symbol: 100.0000% 25.0000%;}
+#weather::before{--campus-symbol: 0.0000% 50.0000%;}
+#musicToggle::before{--campus-symbol: 14.2857% 50.0000%;}
+#musicToggle[aria-pressed=false]::before{--campus-symbol: 28.5714% 50.0000%;}
+#close::before{--campus-symbol: 42.8571% 50.0000%;}
+[data-key=arrowleft]::before,[data-prev]::before{--campus-symbol: 57.1429% 50.0000%;}
+[data-key=arrowright]::before,[data-next]::before{--campus-symbol: 71.4286% 50.0000%;}
+[data-key=arrowup]::before{--campus-symbol: 85.7143% 50.0000%;}
+[data-key=arrowdown]::before{--campus-symbol: 100.0000% 50.0000%;}
+[data-parent]::before,[data-back-to-pages]::before{--campus-symbol: 0.0000% 75.0000%;}
+.ring-info summary::before{--campus-symbol: 14.2857% 75.0000%;}
+[data-play]::before,.intro-skip::before{--campus-symbol: 28.5714% 75.0000%;}
+[data-play][aria-label^=暂停]::before{--campus-symbol: 42.8571% 75.0000%;}
+#campusDiagnosticsButton::before{--campus-symbol: 57.1429% 75.0000%;}
+#quest>small::before{--campus-symbol: 71.4286% 75.0000%;}
+dialog .actions>button::before,.work-checklist button::before{--campus-symbol: 85.7143% 75.0000%;}
+#stormHud h3::before{--campus-symbol: 100.0000% 75.0000%;}
+#mapbox.expanded #expandMap::before{--campus-symbol: 0.0000% 100.0000%;}
+.ring-meta [data-category]::before{--campus-symbol: 14.2857% 100.0000%;}
+#campusQuality::before{--campus-symbol: 28.5714% 100.0000%;}
+.atlas-places [data-place=museum]::before,.atlas-places [data-place=teaching]::before{--campus-symbol: 42.8571% 100.0000%;}
+.atlas-places [data-place=basketball]::before,.atlas-places [data-place=tennis]::before{--campus-symbol: 57.1429% 100.0000%;}
+.atlas-places [data-place=cinema]::before{--campus-symbol: 71.4286% 100.0000%;}
+.atlas-places [data-place=bookshop]::before{--campus-symbol: 85.7143% 100.0000%;}
+#guide::before,
+#quests::before,
+#overview::before,
+#home::before,
+#voiceButton::before,
+.voice-controls button::before,
+#campusGyro::before,
+button[data-campus-fullscreen]+button::before,
+#hitboxButton::before,
+#compactTools::before,
+button[data-campus-fullscreen]::before,
+button[data-campus-fullscreen][aria-pressed=true]::before,
+#interact::before,
+#jumpBtn::before,
+#driveBtn::before,
+#strikeBtn::before,
+#campusTravel::before,
+[data-quest-next]::before,
+.avatar::before,
+.atlas-heading small::before,
+#weather::before,
+#musicToggle::before,
+#musicToggle[aria-pressed=false]::before,
+#close::before,
+[data-key=arrowleft]::before,
+[data-prev]::before,
+[data-key=arrowright]::before,
+[data-next]::before,
+[data-key=arrowup]::before,
+[data-key=arrowdown]::before,
+[data-parent]::before,
+[data-back-to-pages]::before,
+.ring-info summary::before,
+[data-play]::before,
+.intro-skip::before,
+[data-play][aria-label^=暂停]::before,
+#campusDiagnosticsButton::before,
+#quest>small::before,
+dialog .actions>button::before,
+.work-checklist button::before,
+#stormHud h3::before,
+#mapbox.expanded #expandMap::before,
+.ring-meta [data-category]::before,
+#campusQuality::before,
+.atlas-places [data-place=museum]::before,
+.atlas-places [data-place=teaching]::before,
+.atlas-places [data-place=basketball]::before,
+.atlas-places [data-place=tennis]::before,
+.atlas-places [data-place=cinema]::before,
+.atlas-places [data-place=bookshop]::before{content:"";display:inline-block;width:var(--symbol-size,1.18em);height:var(--symbol-size,1.18em);margin-inline-end:var(--symbol-gap,.43em);vertical-align:-.2em;flex:none;background:currentColor;-webkit-mask:url(campus-symbols.png) var(--campus-symbol) / 800% 500% no-repeat;mask:url(campus-symbols.png) var(--campus-symbol) / 800% 500% no-repeat;}
