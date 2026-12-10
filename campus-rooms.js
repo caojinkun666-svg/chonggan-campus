@@ -67,7 +67,11 @@ function fitUpperFloors(room,totalHeight){const g=room.group,w=room.w*2,d=room.d
  const lining=fitMaterial(k%2?1:0);
  box(w-.4,3.45,.12,lining,0,y+3.45/2,-d/2+.23,g);
  wallWithWindows(g,true,d/2-.23,-w/2+.2,w/2-.2,y,y+3.45,.12,lining,campusMasonry.upperOpenings(g,w,d,y));
- for(let j=0;j<3;j++){wallArt(g,-w*.28+j*w*.25,y+1.8,-d/2+.32,[4,10,16,27,35,40,46][(k+j)%7]);roomAction((k+1)+'F · 查看展品 '+(j+1),room.x-w*.28+j*w*.25,room.z-d/2+1.5,y,()=>showWork((k+j)%8));}
+ for(let j=0;j<3;j++){
+  const id=[0,1,2,3,5,6,7][(k+j)%7], work=workDefs[id], px=-w*.28+j*w*.25;
+  wallArt(g,px,y+1.8,-d/2+.32,work.range[0]);
+  roomAction((k+1)+'F · '+work.title,room.x+px,room.z-d/2+1.5,y,()=>showWork(id));
+ }
  const table=box(2.4,.12,1.2,materials.wood,-w*.22,y+.78,0,g);for(const dx of [-1,1])box(.08,.7,.8,materials.darkMetal,-w*.22+dx,y+.36,0,g);wallCollider(room.x-w*.22,room.z,2.4,1.2,'楼层展台',y,2.8);
  if(k%2===0){for(let j=0;j<5;j++)box(1.8,.12,.45,materials.wood,w*.2,y+.5+j*.45,-d*.22,g);roomAction((k+1)+'F · 创作阅读',room.x+w*.2,room.z,y,()=>{voiceClip=null;show('<h2>创作阅读室</h2><p>从图像、空间到交互，作品的意义来自创作者与观看者共同的解释。</p>')});}
  }
@@ -136,7 +140,20 @@ function fitArcade(g,serial){const {width:w,depth:d}=g.userData,x=g.position.x,z
  }
  for(const side of [-1,1])box(.08,4.49,d-.5,fitMaterial(cinema?2:0),side*(w/2-.22),2.445,0,g);
  arcadeFrontage(g,serial,title);
- if(serial===2){buildCinema(g,x,z,w,d);return;}
+ if(serial===2){
+  buildCinema(g,x,z,w,d);
+  const px=-w/2+1.1,pz=d/2-1.6;
+  interiorFurniture(1.25,.78,.72,materials.wood,px,.60,pz,g,'放映检修台');
+  box(.62,.27,.39,materials.darkMetal,px,1.12,pz,g);
+  addHotspot('检修放映机',x+px+1,z+pz,()=>storyObject('projector','放映机检修台','接好备用电源，调整镜头，在幕布上对齐第一帧。'),'projector');return;
+ }
+ if(serial===5){
+  const px=-2.2,pz=d/2-1.3;
+  interiorFurniture(1.44,.78,.72,materials.wood,px,.60,pz,g,'青竹茶席备品柜');
+  box(.54,.32,.36,materials.darkMetal,px,1.14,pz,g);
+  cyl(.11,.08,.14,simple(0xdac6a0),px+.52,1.09,pz,g);
+  addHotspot('青竹茶席 · 取备用电源',x+px,z+pz-1.0,()=>storyObject('battery','茶席的备用电源','阿茶给电源套上提带。下一站是 A 楼一层的中央展台。'),'battery');
+ }
  const shelves=serial%2===0||serial===5;
  for(const side of [-1,1])for(let j=0;j<3;j++){
   const page=[4,10,16,27,35,40][(serial+j)%6];

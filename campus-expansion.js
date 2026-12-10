@@ -11,11 +11,11 @@ let indoor=null,nearHotspot=null,weatherMode='auto',weatherWet=0,skyDome=null,we
 const storySaved = readCampusSave('dream-island-storm');
 const stormStory = {step: savedStoryStep(storySaved.step, 5), accepted: storySaved.accepted === true, metMechanic: storySaved.metMechanic === true};
 const storySteps=[
- {title:'一封被雨打湿的邀请',task:'去海风邮局找风铃，读一读停电通知。',object:'letter',npc:'post',text:'风铃：昨夜阵雨让放映设备停了电。邀请函已经寄出，我们不能让大家白跑。把这张维修单带给修车师傅阿衡，他在海风大道等你。'},
- {title:'备用电源',task:'与阿衡交谈，再到青竹茶馆取备用电源。',object:'battery',npc:'mechanic',text:'阿衡：电缆没有断，是备用电源被借去办茶会了。茶馆门开着，阿茶把电源放在后面的木柜上。拿到后，再去设计馆找馆员。'},
- {title:'让展览重新发光',task:'进入山水设计馆，校准中央展台。',object:'exhibition',npc:'curator',text:'许宁：电来了，可昨夜的风吹乱了展览顺序。请在中央展台把山水、空间与人的故事重新连接。你在街上看到的作品，现在也会成为创作节的开场。'},
- {title:'最后一束光',task:'进入海风放映室，在控制台修复放映机。',object:'projector',npc:'projectionist',text:'阿禾：放映机终于有电了！在后排控制台按下试映，看看海风里藏着怎样的故事。完整短剧随时都能播放。'},
- {title:'把好消息送到街上',task:'进入好运游戏社，在电台桌发送开幕消息。',object:'radio',npc:'radio',text:'阿播：大家都还在等消息。用桌上的小岛电台发出邀请，让茶馆的朋友、设计师和海边的人一起回来。今晚，所有创作都会相遇。'}
+ {title:'一封被雨打湿的邀请',task:'到天纬路南侧找邮差风铃，读一读停电通知。',object:'letter',npc:'post',text:'风铃：昨夜阵雨让放映设备停了电。邀请函已经寄出，我们不能让大家白跑。把这张维修单带给修车师傅阿衡，他在天纬路南侧等你。'},
+ {title:'备用电源',task:'与维修师阿衡核对维修单，再到艺术书店一楼的青竹茶席取电源。',object:'battery',npc:'mechanic',text:'阿衡：电缆没有断，是备用电源被借去办茶会了。去书页艺术书店一楼，电源在青竹茶席的矮柜上。拿到后去 A 楼校准展灯。'},
+ {title:'让展览重新发光',task:'到 A 楼一层，校准中央展台的灯光。',object:'exhibition',npc:'curator',text:'许宁：电来了，可昨夜的风吹乱了展览顺序。请在中央展台把山水、空间与人的故事重新连接。你在街上看到的作品，现在也会成为创作节的开场。'},
+ {title:'最后一束光',task:'到光影短剧影院一楼，在后排检修台修复放映机。',object:'projector',npc:'projectionist',text:'阿禾：放映机终于有电了！在后排控制台按下试映，看看海风里藏着怎样的故事。完整短剧随时都能播放。'},
+ {title:'把好消息送到街上',task:'到艺术街区的作品工坊一层，在电台桌发送开幕广播。',object:'radio',npc:'radio',text:'阿播：大家都还在等消息。用桌上的小岛电台发出邀请，让茶馆的朋友、设计师和海边的人一起回来。今晚，所有创作都会相遇。'}
 ];
 const extraNpcs=[
  {name:'维修师 · 阿衡',short:'备用电源',x:-8,z:39,role:'mechanic',color:0x8d9d93},
@@ -31,18 +31,22 @@ function stormAdvance(object){const s=storySteps[stormStory.step];if(!s)return t
 const baseTalk=talk;
 talk=function(n){
  if(n.role==='work'||n.role==='guide'||n.role==='coast')return baseTalk(n);
- voiceClip=null;currentSpeaker=npcs.indexOf(n);if(n.role==='mechanic'&&stormStory.step===1){stormStory.metMechanic=true;saveStorm()}const s=storySteps[stormStory.step];let text='';
+ voiceClip=null;currentSpeaker=npcs.indexOf(n);if(n.role==='mechanic'&&stormStory.step===1){stormStory.metMechanic=true;saveStorm();updateQuest()}const s=storySteps[stormStory.step];let text='';
  if(n.role==='weather')text='云笙：海风从东岸吹来，云影会慢慢掠过街区。晴天、多云和阵雨轮流到访。下雨时可以进茶馆坐坐，也可以到放映室看完整短剧。';
- else if(n.role==='teahost')text='阿茶：茶桌已经擦好了，窗边还有空位。备用电源在后墙木柜上，取走前记得看看维修单。这里也能打开青竹麻将，约朋友坐下来玩。';
+ else if(n.role==='teahost')text='阿茶：茶桌已经擦好了，窗边还有空位。备用电源在书页艺术书店一楼的青竹茶席，取走前记得看看维修单。这里也能打开青竹麻将，约朋友坐下来玩。';
  else if(stormStory.step===5)text='电台里传来音乐：停电的风波过去了。许宁把展板摆好，阿茶烧起热水，阿禾拉开幕布。风铃带着最后一封邀请赶到。这个夜晚属于每一位认真创作的人。';
  else {const own=storySteps.find(x=>x.npc===n.role);text=own?.text||'街区的伙伴们正在准备创作节。';if(s&&s.npc!==n.role)text+=' 当前还需要：'+s.task;}
  if(stormStory.step===5)voiceClip='storm-ending';else if(n.role==='weather')voiceClip='storm-weather';else if(n.role==='teahost')voiceClip='storm-tea';else if(storySteps.findIndex(x=>x.npc===n.role)===stormStory.step)voiceClip='storm-'+stormStory.step;
- show('<small>支线故事 / 风暴前的创作节 · '+Math.min(5,stormStory.step+1)+'/5</small><h2>'+n.name+'</h2><p>'+text+'</p><div class="choice">'+(s?s.task:'✓ 创作节已恢复供电，广播已经发出。')+'</div><div class="actions"><button id="storyTrack">追踪故事线索</button>'+(n.role==='post'&&stormStory.step===0?'<button id="readLetter">读停电通知</button>':'')+(n.role==='teahost'?'<button id="teaGame">打开青竹麻将</button>':'')+(n.role==='projectionist'?'<button id="screenFilm">观看完整短剧</button>':'')+'</div>');
+ show('<small>支线故事 / 风暴前的创作节 · '+Math.min(5,stormStory.step+1)+'/5</small><h2>'+n.name+'</h2><p>'+text+'</p><div class="choice">'+(s?stormTask():'✓ 创作节已恢复供电，广播已经发出。')+'</div><div class="actions"><button id="storyTrack">追踪故事线索</button>'+(n.role==='post'&&stormStory.step===0?'<button id="readLetter">读停电通知</button>':'')+(n.role==='teahost'?'<button id="teaGame">打开青竹麻将</button>':'')+(n.role==='projectionist'?'<button id="screenFilm">观看完整短剧</button>':'')+'</div>');
  $('#storyTrack').onclick=()=>{selectQuestLine('storm');panel.close();toast(s?s.task:'创作节正在继续')};if($('#readLetter'))$('#readLetter').onclick=()=>{stormAdvance('letter');panel.close()};if($('#teaGame'))$('#teaGame').onclick=()=>showWork(8);if($('#screenFilm'))$('#screenFilm').onclick=()=>showWork(9);
 };
 const baseQuests=showQuests;
 showQuests=function(){baseQuests();const el=document.createElement('section');el.className='storm-log';el.innerHTML='<h2>风暴前的创作节</h2><p>一场阵雨打乱了开幕准备。帮街区的伙伴恢复供电、重新布展，让放映室和小岛电台再次亮起来。</p>'+storySteps.map((s,i)=>'<p>'+(i<stormStory.step?'✓':i===stormStory.step?'◆':'◇')+' '+s.title+' · '+s.task+'</p>').join('')+'<button id="storyFollow">追踪当前线索</button>';content.prepend(el);$('#storyFollow').onclick=()=>{selectQuestLine('storm');panel.close()}};
 function storyTarget(){if(!stormStory.accepted||stormStory.step===5)return null;const s=storySteps[stormStory.step];if(stormStory.step===0)return npcs.find(n=>n.role==='post');if(stormStory.step===1&&!stormStory.metMechanic)return npcs.find(n=>n.role==='mechanic');return hotspots.find(h=>h.story===s.object)||npcs.find(n=>n.role===s.npc)}
+function stormTask(){
+ if(stormStory.step===1)return stormStory.metMechanic?'到书页艺术书店一楼，在青竹茶席的矮柜取备用电源。':'在天纬路南侧找维修师阿衡，核对维修单。';
+ return storySteps[stormStory.step]?.task||'开幕广播已送达。';
+}
 function updateStormHud(){const el=$('#stormHud');if(el)el.innerHTML='<span>风暴前的创作节</span><strong>'+(stormStory.step===5?'开幕广播已送达':storySteps[stormStory.step].title)+'</strong><small>'+(stormStory.step===5?'街区重获光亮 · 支线完成':storySteps[stormStory.step].task)+'</small>'}
 function wallCollider(x,z,w,d,label='建筑墙体',y=.2,h=4){const c={x,z,w:w/2,d:d/2,minY:y,maxY:y+h,kind:'static',label};colliders.push(c);return c}
 function interiorFurniture(w,h,d,mat,x,y,z,group,kind){const m=box(w,h,d,mat,x,y,z,group);if(kind)wallCollider(group.position.x+x,group.position.z+z,w,d,kind,y-h/2,h);return m}
@@ -80,12 +84,12 @@ function buildAccessibleBuilding(x,z,w,d,h,color,name,index){
  }else{
   interiorFurniture(3,.85,1.8,wood,-3,.64,0,group,'大富翁游戏桌');for(let k=0;k<12;k++){const a=k*Math.PI/6;box(.23,.025,.22,simple([0x769d88,0xc3a56e,0x9b869c][k%3]),-3+Math.cos(a)*1.1,1.08,Math.sin(a)*.6,group,false)}
   interiorFurniture(2,.85,.8,wood,3,.64,-1,group,'小岛电台桌');box(.7,.4,.3,materials.darkMetal,3,1.27,-1,group);cyl(.025,.025,.55,materials.lightMetal,3.3,1.7,-1,group);
-  addHotspot('发送开幕广播',x+3,z+.3,()=>storyObject('radio','此刻，小岛同频','阿播按下电台按钮：创作节如约开场！请沿着灯光来到广场。阵雨会过去，每一种创作都值得被看见。'),'radio');
+  addHotspot('发送开幕广播',x+3,z+.3,()=>storyObject('radio','此刻，小岛同频','阿播把话筒递给你：沿着灯光来到广场，让我们一起宣布开幕！阵雨会过去，每一种创作都值得被看见。'),'radio');
   addHotspot('查看好运小镇',x-3,z+1.4,()=>showWork(10));
  }
  return group;
 }
-function storyObject(object,title,text){voiceClip=null;currentSpeaker=stormStory.step;const s=storySteps[stormStory.step],allowed=s?.object===object&&(object!=='battery'||stormStory.metMechanic);show('<small>室内互动 / 风暴前的创作节</small><h2>'+title+'</h2><p>'+text+'</p><div class="choice">'+(allowed?'找到当前故事线索。':stormStory.step===5?'支线已完成，可以继续使用这里的设施。':object==='battery'&&!stormStory.metMechanic?'先去海风大道找维修师阿衡确认维修单。':'先完成上一条线索：'+s.task)+'</div><div class="actions">'+(allowed?'<button id="completeStory">'+(object==='radio'?'发送广播 · 完成支线':'完成这一步')+'</button>':'')+'<button id="leaveObject">继续探索</button></div>');if($('#completeStory'))$('#completeStory').onclick=()=>{stormAdvance(object);panel.close()};$('#leaveObject').onclick=()=>panel.close()}
+function storyObject(object,title,text){voiceClip=null;currentSpeaker=stormStory.step;const s=storySteps[stormStory.step],allowed=s?.object===object&&(object!=='battery'||stormStory.metMechanic);show('<small>室内互动 / 风暴前的创作节</small><h2>'+title+'</h2><p>'+text+'</p><div class="choice">'+(allowed?'找到当前故事线索。':stormStory.step===5?'支线已完成，可以继续使用这里的设施。':object==='battery'&&!stormStory.metMechanic?'先去天纬路南侧找维修师阿衡确认维修单。':'先完成上一条线索：'+s.task)+'</div><div class="actions">'+(allowed?'<button id="completeStory">'+(object==='radio'?'发送广播 · 完成支线':'完成这一步')+'</button>':'')+'<button id="leaveObject">继续探索</button></div>');if($('#completeStory'))$('#completeStory').onclick=()=>{stormAdvance(object);panel.close()};$('#leaveObject').onclick=()=>panel.close()}
 function shapeFromObject(object,kind,labelText){object.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(object,true);if(!Number.isFinite(b.min.x))return null;const size=b.getSize(new THREE.Vector3),center=b.getCenter(new THREE.Vector3);return{object,kind,label:labelText,box:b,x:center.x,z:center.z,w:size.x/2,d:size.z/2,minY:b.min.y,maxY:b.max.y}}
 async function initModelHitboxes(){await campusYield();
  for(const a of actors){if(campusBudgetExceeded())await campusYield();const bones=[];a.model.updateMatrixWorld(true);a.model.traverse(b=>{if(b.isBone&&/^(Hips|Spine\d*|Head|neck|Neck|LeftShoulder|RightShoulder|LeftToeBase|RightToeBase|LeftArm|RightArm|LeftForeArm|RightForeArm|LeftHand|RightHand|LeftUpLeg|RightUpLeg|LeftLeg|RightLeg|LeftFoot|RightFoot)$/.test(b.name))bones.push(b)});const segments=[];for(const bone of bones){if(campusBudgetExceeded())await campusYield();let parent=bone.parent;while(parent&&!bones.includes(parent)){if(campusBudgetExceeded())await campusYield();parent=parent.parent;}if(parent)segments.push({a:parent,b:bone,radius:/Arm|Hand/.test(bone.name)?.11:/Leg|Foot/.test(bone.name)?.13:.19});}a.hitbox={kind:'skeletal-capsules',bones,segments,radius:.26,height:1.85};modelHitboxes.push({kind:'character',actor:a});}
@@ -179,4 +183,4 @@ function updateInteriors(dt){indoor=interiors.find(r=>Math.abs(playerPos.x-r.x)<
 const baseInteract=interact;
 interact=function(){if(heroActor?.ragdoll)return;if(!driving&&!panel.open&&nearHotspot){nearHotspot.callback();return}baseInteract()};$('#interact').onclick=interact;
 function updateExpansion(dt){updatePhysics(panel.open?0:dt);updateWeather(dt);updateInteriors(dt);}
-async function initExpansion(){await campusYield();await initModelHitboxes();makeWeather();const baseGuide=$('#guide').onclick;$('#guide').onclick=()=>{baseGuide();const p=document.createElement('p');p.textContent='新增探索：四处标有“开放中”的建筑可直接从门口走入，靠近设备按 E 互动。新增支线“风暴前的创作节”从海风邮局开始。车辆撞击会触发角色布娃娃、车身与悬挂反馈，人物稍后自动起身。H 切换碰撞框；右上角天气按钮可切换自动、晴朗、多云或阵雨。';content.append(p)};}
+async function initExpansion(){await campusYield();await initModelHitboxes();makeWeather();const baseGuide=$('#guide').onclick;$('#guide').onclick=()=>{baseGuide();const p=document.createElement('p');p.textContent='新增探索：四处标有“开放中”的建筑可直接从门口走入，靠近设备按 E 互动。新增支线“风暴前的创作节”从天纬路南侧的邮差风铃开始。车辆撞击会触发角色布娃娃、车身与悬挂反馈，人物稍后自动起身。H 切换碰撞框；右上角天气按钮可切换自动、晴朗、多云或阵雨。';content.append(p)};}

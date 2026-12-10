@@ -197,7 +197,7 @@
  line-height: 1.35;
  letter-spacing: .07em;
 }
-.ring-meta [data-gallery-mode] {
+.ring-meta :is([data-gallery-mode],[data-restart-tour]) {
  min-height:32px; padding:4px 12px; border:1px solid #76958b; border-radius:5px;
  color:#e4f6ed; background:#173337; cursor:pointer; font:inherit;
 }
@@ -433,6 +433,11 @@
 }
 .campus-driving.campus-compact #actionButtons button {min-width:0;min-height:34px;padding:4px 8px;}
 .campus-driving.campus-compact #bottom {display:none;}
+.campus-driving.campus-compact.at-opening-curb #bottom {
+ display:block;bottom:calc(108px + env(safe-area-inset-bottom));width:auto;max-width:90vw;
+}
+.campus-driving.campus-compact.at-opening-curb #bottom :is(#hint,.help) {display:none;}
+.campus-driving.campus-compact.at-opening-curb #interact {display:inline-flex;min-height:44px;align-items:center;justify-content:center;}
 .campus-driving.campus-compact #compactTools {bottom:calc(64px + env(safe-area-inset-bottom));}
 .campus-driving.campus-tools-open :is(#toolbar,#musicBox) {bottom:calc(106px + env(safe-area-inset-bottom));}
 .campus-driving.campus-compact #vehicleHud {background:#142d30f2;border-width:2px;}

@@ -17,7 +17,7 @@
   pages:new Set(savedWorkPages(saved.pages)),
   detail:details.includes(saved.detail)?saved.detail:details[0],
   note:notes.includes(saved.note)?saved.note:'',
-  previous:['portfolio','exhibition','storm'].includes(saved.previous)?saved.previous:'portfolio'
+  previous:['portfolio','exhibition','storm','delivery','community'].includes(saved.previous)?saved.previous:'portfolio'
  };
  if(pagoda.stage===4)pagoda.tracked=false;
  const people={}, spots={};
@@ -54,7 +54,7 @@
  selectQuestLine=function(line){
   const selecting=line==='pagoda' && pagoda.stage<4;
   if(selecting || pagoda.tracked){
-   if(selecting&&!pagoda.tracked)pagoda.previous=storyMemory.active?'exhibition':stormStory.accepted?'storm':'portfolio';
+   if(selecting&&!pagoda.tracked)pagoda.previous=storyMemory.follow||(storyMemory.active?'exhibition':stormStory.accepted?'storm':'portfolio');
    pagoda.tracked=selecting;persist();
   }
   originalSelect(line);
@@ -78,6 +78,13 @@
  const originalInteriors=updateInteriors;
  updateInteriors=function(dt){
   originalInteriors(dt);
+  const curb=storyMemory.delivery==='carrying'&&atOpeningCurb();
+  document.body.classList.toggle('at-opening-curb',curb);
+  if(curb){
+   const parked=Math.abs(driving.speed)<.15;
+   $('#hint').textContent=parked?'已到达开幕展墙 · 可直接交付':'开幕展墙就在路边 · 请停稳交付';
+   $('#interact').textContent=parked?'E · 交付展签':'停稳后交付展签';$('#interact').disabled=!parked;
+  }
   const goal=pagoda.tracked&&destination();
   if(!goal)return;
   const text='◆ '+(goal.name||goal.title)+' · '+Math.round(Math.hypot(playerPos.x-goal.x,playerPos.z-goal.z))+' m';
@@ -140,9 +147,9 @@
  };
 
  const originalCompetition=competitionTalk;
- competitionTalk=function(){
-  if(nearby(competitionNpc,3.1)&&pagoda.tracked&&(pagoda.stage===0||pagoda.stage===3)){curatorTalk();return;}
-  originalCompetition();
+ competitionTalk=function(allowHandover=true){
+  if(allowHandover!==false&&nearby(competitionNpc,3.1)&&pagoda.tracked&&(pagoda.stage===0||pagoda.stage===3)){curatorTalk();return;}
+  originalCompetition(allowHandover);
   const actions=content.querySelector('.actions')||content;
   if(nearby(competitionNpc,3.1))addAction(actions,'木塔的新展签'+(pagoda.stage===4?' · 已完成':''),curatorTalk,'commission');
   else if(pagoda.stage<4)addAction(actions,'在地图上追踪木塔委托',()=>{selectQuestLine('pagoda');panel.close();},'track');
@@ -155,6 +162,14 @@
   }
   originalTalk(n);
  };
+ const districtInteract=interact;
+ interact=function(){
+  if(!panel.open&&driving&&storyMemory.delivery==='carrying'&&atOpeningCurb()){
+   if(canHandOverLabel())openingStandTalk();return;
+  }
+  districtInteract();
+ };
+ $('#interact').onclick=interact;
  const originalBook=showQuests;
  showQuests=function(){
   originalBook();
@@ -186,6 +201,13 @@
    const note=document.createElement('p');
    note.textContent='我的庭院展签　'+storyMemory.observation+storyMemory.caption;current.append(note);
   }
+  if(competitionState.done&&competitionState.choice){
+   const community=document.createElement('p');community.textContent='泥韵新邻 · 我的议题　'+competitionState.choice;current.append(community);
+  }
+  if(storyMemory.delivery){
+   const status=document.createElement('p');status.textContent=storyMemory.delivery==='delivered'?'开幕送件 · 展签已送达，街区展墙已点亮':'开幕送件 · 展签副本随身携带';current.append(status);
+  }
+  if(storyMemory.caption)openingChoices(storyMemory.active?current:extra);
   if(!current.querySelector('[data-quest-next]')){
    const action=document.createElement('button');action.type='button';action.dataset.questNext='';
    if(storyTarget()){

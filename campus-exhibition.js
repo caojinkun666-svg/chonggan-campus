@@ -180,7 +180,7 @@ buildBuilding=function(x,z,w,d,h,color,name,index){if(!name.startsWith('办公�
  box(.25,1.1,3.2,stone,-w/2,4.35,0,g);wallCollider(x-w/2,z,.25,3.2,'美术馆门楣',3.8,1.1);
  for(const dz of [-5,5])box(1.1,13,1.1,stone,-w/2-1,6.5,dz,g);box(1.1,1.1,11,stone,-w/2-1,12.4,0,g);box(3.4,.10,9,new THREE.MeshStandardMaterial({color:0xacc4be,transparent:true,opacity:.32,roughness:.21,metalness:.08,depthWrite:false}),-w/2-2,4.7,0,g);
  const sign=facadeSign('天津美术学院美术馆',x-w/2-1.1,3.8,z,6,-Math.PI/2);sign.scale.y=.45;
- for(let i=0;i<4;i++){const panelZ=-9+i*6;box(.15,2.4,3,simple(0xe6e1d6),0,1.8,panelZ,g);wallCollider(x,z+panelZ,.15,3,'馆内展墙',.2,3);museumLightRail(g,panelZ,i);campusMasonry.partitionEnds(g,panelZ);const page=[4,10,16,27][i],t=new THREE.TextureLoader().load('assets/works/page-'+String(page).padStart(2,'0')+'.webp');t.colorSpace=THREE.SRGBColorSpace;const art=framedArtPlane(2.5,1.7,new THREE.MeshStandardMaterial({map:t,roughness:.85}),-.085,1.9,panelZ,0,g);art.rotation.y=-Math.PI/2;addHotspot('馆藏作品 '+(i+1),x-1.6,z+panelZ,()=>showWork([0,1,2,3][i]));}
+ for(let i=0;i<4;i++){const panelZ=-9+i*6;box(.15,2.4,3,simple(0xe6e1d6),0,1.8,panelZ,g);wallCollider(x,z+panelZ,.15,3,'馆内展墙',.2,3);museumLightRail(g,panelZ,i);campusMasonry.partitionEnds(g,panelZ);const work=workDefs[i],page=work.range[0],t=new THREE.TextureLoader().load('assets/works/page-'+String(page).padStart(2,'0')+'.webp');t.colorSpace=THREE.SRGBColorSpace;const art=framedArtPlane(2.5,1.7,new THREE.MeshStandardMaterial({map:t,roughness:.85}),-.085,1.9,panelZ,0,g);art.rotation.y=-Math.PI/2;addHotspot('馆藏 · '+work.title,x-1.6,z+panelZ,()=>showWork(i));}
  mountGalleryLabel(g,x,z);const light=new THREE.PointLight(0xffefdd,32,25,2);light.position.set(0,4,0);g.add(light);addHotspot('展厅说明',x-2,z+10,()=>{voiceClip=null;show('<h2>美术馆 · 校园感知展</h2><p>外立面参考作者提供的实拍；室内为展陈示意，尚无内部实拍依据。这里展示作者提供的作品，不代表美术馆现有馆藏。</p>')});return g;
 };
 const cherryTrees=[],grassPatches=[];let grassMaterial;
@@ -211,7 +211,9 @@ const record = readCampusSave('campus-exhibition-story');
 const storyMemory = {
  step:savedStoryStep(record.step,6), active:record.active===true, shortRoute:record.shortRoute===true,
  observation:observations.includes(record.observation)?record.observation:'',
- caption:closingLines.includes(record.caption)?record.caption:''
+ caption:closingLines.includes(record.caption)?record.caption:'',
+ delivery:closingLines.includes(record.caption)&&['carrying','delivered'].includes(record.delivery)?record.delivery:'',
+ follow:record.follow==='community'||(record.follow==='delivery'&&closingLines.includes(record.caption))?record.follow:''
 };
 const archiveLabel = '校园庭院，樱花，春季。';
 const exhibitTasks = [
@@ -245,6 +247,10 @@ function displayLabel(){
  voiceClip=null;
  const note=storyMemory.caption?'<h3>观众手记</h3><p>'+storyMemory.observation+'</p><p>'+storyMemory.caption+'</p>':'<p>观众手记仍留着空位。去找安然，可以在这里挂上自己的展签。</p>';
  show('<small>美术馆一楼 / 庭院展墙</small><h2>同一座庭院</h2><h3>系统记录</h3><p>'+archiveLabel+'</p>'+note);
+ if(storyMemory.caption){
+  if(!storyMemory.delivery&&atQuestPoint(galleryLabelSpot))questButton(content,'取走开幕用的展签副本',collectOpeningLabel);
+  else openingChoices(content);
+ }
 }
 function advanceLabel(step) {
  storyMemory.step=step;selectQuestLine('exhibition');panel.close();toast(exhibitTasks[step]);
@@ -292,6 +298,8 @@ talk=function(n){
 
 const previousStoryTarget=storyTarget;
 storyTarget=function(){
+ if(storyMemory.follow==='community')return competitionNpc;
+ if(storyMemory.follow==='delivery')return storyMemory.delivery==='carrying'?openingStand:galleryLabelSpot;
  if(!storyMemory.active)return previousStoryTarget();
  if(storyMemory.step===6&&storyMemory.caption)return galleryLabelSpot;
  return storyPeople[Math.min(5,storyMemory.step)];
@@ -302,7 +310,8 @@ function selectQuestLine(line) {
   stormStory.accepted = line === 'storm';
   saveStorm();
  }
- if (storyMemory.active || line === 'exhibition') {
+ if (storyMemory.active || storyMemory.follow || ['exhibition','community','delivery'].includes(line)) {
+  storyMemory.follow=['community','delivery'].includes(line)?line:'';
   storyMemory.active = line === 'exhibition';
   saveCampusStory();
  }
@@ -311,15 +320,22 @@ function selectQuestLine(line) {
 const portfolioQuestHud = updateQuest;
 updateQuest = function() {
  portfolioQuestHud();
- if (storyMemory.active) {
+ if(storyMemory.follow==='community'){
+  $('#questTitle').textContent='泥韵新邻';$('#questText').textContent=communityTask();$('#chapter').textContent='街区策展 · 社区观察';
+ }else if(storyMemory.follow==='delivery'){
+  const carrying=storyMemory.delivery==='carrying';
+  $('#questTitle').textContent='送展签去开幕';
+  $('#questText').textContent=carrying?'把副本送到天纬路南侧的开幕展墙。可步行交付，也可在展墙旁靠边停稳后交付。':'到美术馆一楼的庭院展墙，取走开幕用的展签副本。';
+  $('#chapter').textContent=carrying?'开幕委托 · 送件 2/2':'开幕委托 · 取件 1/2';
+ }else if (storyMemory.active) {
   const step = storyMemory.step;
   $('#questTitle').textContent = step < 6 ? '消失的展签' : '校园感知展 · 展签归位';
-  $('#questText').textContent = step < 6 ? exhibitTasks[step] : (storyMemory.caption?'庭院展签已归位。可在一楼展墙重读手记，或打开手册选择下一份委托。':'原展签已归档。可找安然补写庭院手记，也可以继续其他委托。');
+  $('#questText').textContent = step < 6 ? exhibitTasks[step] : (storyMemory.caption?'庭院展签已归位。可以接下开幕送件，或选择街区里的下一份委托。':'原展签已归档。可找安然补写庭院手记，也可以继续其他委托。');
   $('#chapter').textContent = step < 6 ? (storyMemory.shortRoute||step===0?'庭院展签 · '+(step===0?1:step===2?2:3)+'/3':'校园故事 · '+(step+1)+'/6') : '校园故事 · 已完成';
  } else if (stormStory.accepted) {
   const step = storySteps[stormStory.step];
   $('#questTitle').textContent = step ? step.title : '开幕广播已送达';
-  $('#questText').textContent = step ? step.task : '街区重获光亮 · 支线完成';
+  $('#questText').textContent = step ? stormTask() : '街区重获光亮 · 支线完成';
   $('#chapter').textContent = step ? '风暴前的创作节 · ' + (stormStory.step + 1) + '/5' : '风暴前的创作节 · 已完成';
  }
 };
@@ -338,7 +354,7 @@ showQuests = function() {
  const label = document.createElement('small'), title = document.createElement('h2'), task = document.createElement('p');
  label.textContent = '当前任务'; title.textContent = $('#questTitle').textContent; task.textContent = $('#questText').textContent;
  current.dataset.currentQuest='';current.append(label, title, task);
- if (!storyMemory.active && !stormStory.accepted && !progress.ending) {
+ if (!storyMemory.active && !storyMemory.follow && !stormStory.accepted && !progress.ending) {
   const next = targetNpc();
   const canTalk = () => npcs[near] === next && !driving && !sitting && !liftJourney && !heroActor?.ragdoll && !nearHotspot && !nearSeat;
   const atPartner = canTalk(), name = next.name.split(' · ').pop();

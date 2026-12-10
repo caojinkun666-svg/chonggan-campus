@@ -95,6 +95,11 @@
    mode.onclick = () => leave(() => work.switchMode(currentIndex()));
    find('.ring-meta').append(mode);
   }
+  if (work.restartTour) {
+   const restart=document.createElement('button');
+   restart.type='button'; restart.dataset.restartTour='';restart.textContent='从三页导览开始';
+   restart.onclick=()=>leave(work.restartTour); find('.ring-meta').append(restart);
+  }
   if (work.film) {
    const film = document.createElement('button');
    film.type = 'button'; film.dataset.competitionFilm = ''; film.textContent = '观看配音短片';
@@ -170,6 +175,7 @@
    find('[data-category]').textContent = page.originalPage ? '三页导览 · 原稿第 '+page.originalPage+' 页' : chapter ? chapter[0] : work.subtitle;
    find('[data-title]').textContent = page.title;
    find('[data-title]').title = page.title;
+   work.remember?.(index);
    picker.value = String(index + 1); open.dataset.source = page.detail || page.image;
    root.style.setProperty('--work-progress', String((index+1)/length));
    captionAnimation?.cancel();
@@ -281,22 +287,35 @@
   }[i];
   if (!stops) {openPages(full, parent);return;}
   if (i===1) full.description+=' 本展沿用提交文件名“金水畔花园老旧小区改造”，原稿封面题为“金水畔家园老旧小区微更新设计”。';
+  const key='campus-reader-v1-'+i, bookmark=readCampusSave(key);
+  const known=typeof bookmark.guided==='boolean'&&Number.isInteger(bookmark.page)&&bookmark.page>=1&&bookmark.page<=full.pages.length;
+  const guidedIndex=stops.findIndex(([n])=>n===bookmark.page);
+  let last='';
   function openTour(guided, start) {
    const pages = guided ? stops.map(([number, question]) => ({...full.pages[number-1],originalPage:number,title:question})) : full.pages;
    const modeLabel = guided ? '查看完整 '+full.pages.length+' 页' : '返回三页导览';
-   openPages({...full, pages, chapters:guided?[]:full.chapters, modeLabel, switchMode:index=>{
+   openPages({...full, pages, chapters:guided?[]:full.chapters, modeLabel,
+    restartTour:()=>openTour(true,0),
+    remember:index=>{
+     const page=guided?stops[index][0]:index+1, current=guided+'/'+page;
+     if(current!==last){last=current;writeCampusSave(key,{guided,page});}
+    }, switchMode:index=>{
     const next = guided ? stops[index][0]-1 : stops.reduce((best,[n],j)=>Math.abs(n-index-1)<Math.abs(stops[best][0]-index-1)?j:best,0);
     openTour(!guided,next);
    }},parent,start,false);
   }
-  openTour(true,0);
+  if(known&&(!bookmark.guided||guidedIndex>=0)){
+   openTour(bookmark.guided,bookmark.guided?guidedIndex:bookmark.page-1);
+   toast('继续看原稿第 '+bookmark.page+' 页');
+  }else openTour(true,0);
  }
  showWork = i => enterWork(i);
  competitionView = function() {
   const parent = fromCatalog() ? catalogParent : {label:'返回策展任务', open:competitionTalk};
-  if (!competitionState.viewed) {competitionState.viewed = true; saveCompetition();}
   voiceClip = null;
-  openPages(competitionPages(), parent);
+  openPages({...competitionPages(),onPage:()=>{
+   if(!competitionState.viewed){competitionState.viewed=true;saveCompetition();}
+  }}, parent);
  };
  showDirectory = function() {
   closeGallery?.(); catalog();

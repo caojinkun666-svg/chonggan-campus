@@ -1,6 +1,6 @@
 'use strict';
 // Versioned startup telemetry is available even when a later script fails.
-window.campusBuild='campus-34';
+window.campusBuild='campus-35';
 window.campusLoadState={version:window.campusBuild,stage:'正在准备校园',progress:0,models:0,started:performance.now(),events:[],errors:[]};
 let campusSliceStart=performance.now();
 let campusGraphicsInterrupted=false;
