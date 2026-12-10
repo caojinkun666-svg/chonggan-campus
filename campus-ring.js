@@ -18,6 +18,8 @@
    return {title:archive?.titles[i] || work.short + ' · 展板 ' + n,
     image:entry ? projectImage(entry[0], n) : 'assets/works/page-' + file + '.webp'};
   });
+  if (index===1) pages[0].title='织忆·睦隅 · 社区微更新';
+  if (index===2) pages[0].title='蓝海公园室外标识家具方案';
   return {title:work.title, pages, finish:[0,5,7].includes(index)?'museum':'prism', chapters:archive?.chapters || [], credit:archive?.credit,
    description:archive?.description || work.question, subtitle:archive?.subtitle || '作品展板',
    ratio:archive ? 16/9 : 1500/1061, track:() => track(index)};
@@ -87,6 +89,12 @@
    trackButton.onclick = () => leave(work.track);
    info.querySelector('div').append(trackButton);
   }
+  if (work.switchMode) {
+   const mode = document.createElement('button');
+   mode.type = 'button'; mode.dataset.galleryMode = ''; mode.textContent = work.modeLabel;
+   mode.onclick = () => leave(() => work.switchMode(currentIndex()));
+   find('.ring-meta').append(mode);
+  }
   if (work.film) {
    const film = document.createElement('button');
    film.type = 'button'; film.dataset.competitionFilm = ''; film.textContent = '观看配音短片';
@@ -106,7 +114,7 @@
    if (chapter) {
     section = document.createElement('optgroup'); section.label = chapter[0]; picker.append(section);
    }
-   section.append(new Option('第 ' + (i + 1) + ' 页 · ' + page.title, String(i + 1)));
+   section.append(new Option('第 ' + (page.originalPage || i + 1) + ' 页 · ' + page.title, String(i + 1)));
   });
   panel.classList.add('ring-mode');
   content.replaceChildren(root);
@@ -143,7 +151,7 @@
      const i = wrap(n, length), item = pages[i];
      card = document.createElement('div'); card.className = 'ring-card'; card.dataset.position = n;
      const img = new Image();
-     img.alt = work.title + ' · 第 ' + (i + 1) + ' 页'; img.decoding = 'async'; img.draggable = false;
+     img.alt = work.title + ' · 第 ' + (item.originalPage || i + 1) + ' 页'; img.decoding = 'async'; img.draggable = false;
      img.onload = () => {if (n === cursor && root.isConnected) {layout();reportVisiblePage();}};
      img.src = item.image;
      const guideLight = document.createElement('span');
@@ -159,7 +167,7 @@
    }
    const chapter = work.chapters.filter(([, first]) => first <= index + 1).pop();
    find('[data-count]').textContent = String(index + 1).padStart(2, '0') + ' / ' + String(length).padStart(2, '0');
-   find('[data-category]').textContent = chapter ? chapter[0] : work.subtitle;
+   find('[data-category]').textContent = page.originalPage ? '三页导览 · 原稿第 '+page.originalPage+' 页' : chapter ? chapter[0] : work.subtitle;
    find('[data-title]').textContent = page.title;
    find('[data-title]').title = page.title;
    picker.value = String(index + 1); open.dataset.source = page.detail || page.image;
@@ -266,7 +274,22 @@
   voiceClip = null; currentSpeaker = i + 1;
   if (!progress.opened.has(i)) {progress.opened.add(i); save();}
   const parent = fromList ? catalogParent : {label:'返回人物对话', open:() => talk(npcs[i + 1])};
-  openPages(workPages(i), parent);
+  const full = workPages(i);
+  const stops = {
+   1:[[21,'整个小区只有一个入口，你会先给谁让路？'],[30,'从家门走到广场，哪里需要和车分开？'],[60,'坐在看护座位上，哪些地方还能看见孩子？']],
+   2:[[6,'如果擦掉入口的名字，你还能从哪条线认出海浪？'],[18,'同一条曲线变成座椅，哪里适合倚靠？'],[32,'低头走路的人，怎样从地面读出方向？']]
+  }[i];
+  if (!stops) {openPages(full, parent);return;}
+  if (i===1) full.description+=' 本展沿用提交文件名“金水畔花园老旧小区改造”，原稿封面题为“金水畔家园老旧小区微更新设计”。';
+  function openTour(guided, start) {
+   const pages = guided ? stops.map(([number, question]) => ({...full.pages[number-1],originalPage:number,title:question})) : full.pages;
+   const modeLabel = guided ? '查看完整 '+full.pages.length+' 页' : '返回三页导览';
+   openPages({...full, pages, chapters:guided?[]:full.chapters, modeLabel, switchMode:index=>{
+    const next = guided ? stops[index][0]-1 : stops.reduce((best,[n],j)=>Math.abs(n-index-1)<Math.abs(stops[best][0]-index-1)?j:best,0);
+    openTour(!guided,next);
+   }},parent,start,false);
+  }
+  openTour(true,0);
  }
  showWork = i => enterWork(i);
  competitionView = function() {

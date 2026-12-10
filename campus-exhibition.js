@@ -181,7 +181,7 @@ buildBuilding=function(x,z,w,d,h,color,name,index){if(!name.startsWith('办公�
  for(const dz of [-5,5])box(1.1,13,1.1,stone,-w/2-1,6.5,dz,g);box(1.1,1.1,11,stone,-w/2-1,12.4,0,g);box(3.4,.10,9,new THREE.MeshStandardMaterial({color:0xacc4be,transparent:true,opacity:.32,roughness:.21,metalness:.08,depthWrite:false}),-w/2-2,4.7,0,g);
  const sign=facadeSign('天津美术学院美术馆',x-w/2-1.1,3.8,z,6,-Math.PI/2);sign.scale.y=.45;
  for(let i=0;i<4;i++){const panelZ=-9+i*6;box(.15,2.4,3,simple(0xe6e1d6),0,1.8,panelZ,g);wallCollider(x,z+panelZ,.15,3,'馆内展墙',.2,3);museumLightRail(g,panelZ,i);campusMasonry.partitionEnds(g,panelZ);const page=[4,10,16,27][i],t=new THREE.TextureLoader().load('assets/works/page-'+String(page).padStart(2,'0')+'.webp');t.colorSpace=THREE.SRGBColorSpace;const art=framedArtPlane(2.5,1.7,new THREE.MeshStandardMaterial({map:t,roughness:.85}),-.085,1.9,panelZ,0,g);art.rotation.y=-Math.PI/2;addHotspot('馆藏作品 '+(i+1),x-1.6,z+panelZ,()=>showWork([0,1,2,3][i]));}
- const light=new THREE.PointLight(0xffefdd,32,25,2);light.position.set(0,4,0);g.add(light);addHotspot('展厅说明',x-2,z+10,()=>{voiceClip=null;show('<h2>美术馆 · 校园感知展</h2><p>外立面参考作者提供的实拍；室内为展陈示意，尚无内部实拍依据。这里展示作者提供的作品，不代表美术馆现有馆藏。</p>')});return g;
+ mountGalleryLabel(g,x,z);const light=new THREE.PointLight(0xffefdd,32,25,2);light.position.set(0,4,0);g.add(light);addHotspot('展厅说明',x-2,z+10,()=>{voiceClip=null;show('<h2>美术馆 · 校园感知展</h2><p>外立面参考作者提供的实拍；室内为展陈示意，尚无内部实拍依据。这里展示作者提供的作品，不代表美术馆现有馆藏。</p>')});return g;
 };
 const cherryTrees=[],grassPatches=[];let grassMaterial;
 function plantCherry(x,z,height=5){const g=new THREE.Group;g.position.set(x,groundAt(x,z),z);scene.add(g);campusMasonry.floweringCherry(g,height);wallCollider(x,z,.4,.4,'樱花树干',.05,height);cherryTrees.push(g);}
@@ -200,23 +200,102 @@ makeStreet=async function(){await campusYield();await extendedCampusStreet();
 const campusStoryNpcs=[
  ['策展助理 · 知微','展签失踪',49,-20,'curation'],['档案管理员 · 砚舟','寻找原始记录',-52,-15,'archive'],['庭院观察者 · 樱宁','花开的证据',20,-15,'garden'],['球场记录员 · 小满','听见运动',-40,-38,'court'],['街区策展人 · 闻溪','作品的原意',-14,33,'street'],['青年艺术家 · 安然','交还解释权',49,-34,'final'],['访客 · 望舒','校园记忆',30,8,'visitor'],['园丁 · 老陈','季节的尺度',-14,-12,'gardener']
  ];
-for(const [name,short,x,z,role] of campusStoryNpcs)npcs.push({name,short,x,z,role:'campus-'+role,color:0xa5b5a2});
+const storyPeople=campusStoryNpcs.map(([name,short,x,z,role])=>({name,short,x,z,role:'campus-'+role,color:0xa5b5a2}));
+npcs.push(...storyPeople);
 const storyPopulate=populate;populate=async function(){await campusYield();await storyPopulate();for(const [name,short,x,z,role] of campusStoryNpcs){if(campusBudgetExceeded())await campusYield();const n=npcs.find(n=>n.role==='campus-'+role);n.x=x;n.z=z;n.mesh.position.set(x,groundAt(x,z),z);n.marker.position.set(x,3.12,z);}};
-const savedExhibition = readCampusSave('campus-exhibition-story');
-const storyMemory = {step: savedStoryStep(savedExhibition.step, 6), active: savedExhibition.active === true};
-const storyText=[
- '知微：算法把感知展的展签重新排序，作品与解释错配了。请帮我们找回真实的观察，先去问档案管理员。',
- '砚舟：模型把校园当成统一的建筑模板。请带着自己的记忆去庭院，区分真实看到的樱花和算法生成的花。',
- '樱宁：同一棵树，有人看到季节，有人看到离别。选一条你真实感受到的线索，再去球场听听另一种节奏。',
- '小满：算法只记录次数，我们还记得等待、喘息和同伴的声音。带着这份观察去艺术街区，看看作品为什么在那里。',
- '闻溪：作品的意义不是一张自动标签。你可以查看三组雕塑的设计图，再把自己的解释带回美术馆。',
- '安然：谢谢你带回这些观察。算法可以提出解释，但最终的选择应交还给观看的人。请选择你愿意留下的展览结语。'
- ];
+const observations = [
+ '我先看见树影落在铺地上。','抬头时，浅色的花把天空分成了小块。','沿小路走过，枝头的花一会儿遮住远处，一会儿又让开。'
+];
+const closingLines = ['我想把这一刻留给下一个路过的人。','从另一边走过来，你会先看见什么？','同一座庭院，也容得下另一种记忆。'];
+const record = readCampusSave('campus-exhibition-story');
+const storyMemory = {
+ step:savedStoryStep(record.step,6), active:record.active===true, shortRoute:record.shortRoute===true,
+ observation:observations.includes(record.observation)?record.observation:'',
+ caption:closingLines.includes(record.caption)?record.caption:''
+};
+const archiveLabel = '校园庭院，樱花，春季。';
+const exhibitTasks = [
+ '到美术馆一楼找策展助理知微，看看庭院那张过于笼统的展签。','去找档案管理员砚舟，查阅原始记录。',
+ '到庭院找樱宁，看看花、树影和小路，记下你先注意到的一处。','到球场找小满，听听运动留下的声音。',
+ '去艺术街区找闻溪，了解作品的原意。','回美术馆一楼找安然，为庭院展签选一句结语。'
+];
+let labelTexture, galleryLabelSpot;
 function saveCampusStory(){writeCampusSave('campus-exhibition-story', storyMemory);}
+function paintGalleryLabel(){
+ if(!labelTexture)return;
+ const canvas=labelTexture.image, ctx=canvas.getContext('2d');
+ ctx.fillStyle='#efe7d6';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.fillStyle='#334a48';ctx.fillRect(0,0,canvas.width,82);
+ ctx.fillStyle='#fff5dc';ctx.font='36px serif';ctx.fillText('南苑庭院   /   双份展签',46,55);
+ ctx.fillStyle='#42605b';ctx.font='26px sans-serif';ctx.fillText('系统记录',46,145);ctx.fillText('观众手记',46,290);
+ ctx.fillStyle='#293935';ctx.font='34px serif';ctx.fillText(archiveLabel,46,203);
+ const lines=storyMemory.caption?[storyMemory.observation,storyMemory.caption]:['等待一位观察者留下展签。'];
+ ctx.font='30px serif';lines.forEach((s,i)=>ctx.fillText(s,46,345+52*i,930));
+ labelTexture.needsUpdate=true;
+}
+function mountGalleryLabel(group,x,z) {
+ const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=460;
+ labelTexture=new THREE.CanvasTexture(canvas);labelTexture.colorSpace=THREE.SRGBColorSpace;
+ paintGalleryLabel();
+ const card=plane(2.62,1.18,new THREE.MeshBasicMaterial({map:labelTexture}),.12,1.85,-9,0,group);
+ card.rotation.y=Math.PI/2;card.name='庭院双份展签';
+ galleryLabelSpot=addHotspot('阅读庭院展签',x+1.55,z-9,displayLabel);
+}
+function displayLabel(){
+ voiceClip=null;
+ const note=storyMemory.caption?'<h3>观众手记</h3><p>'+storyMemory.observation+'</p><p>'+storyMemory.caption+'</p>':'<p>观众手记仍留着空位。去找安然，可以在这里挂上自己的展签。</p>';
+ show('<small>美术馆一楼 / 庭院展墙</small><h2>同一座庭院</h2><h3>系统记录</h3><p>'+archiveLabel+'</p>'+note);
+}
+function advanceLabel(step) {
+ storyMemory.step=step;selectQuestLine('exhibition');panel.close();toast(exhibitTasks[step]);
+}
 const campusStoryTalk=talk;
-talk=function(n){if(!n.role.startsWith('campus-'))return campusStoryTalk(n);voiceClip=null;const index=campusStoryNpcs.findIndex(d=>d[4]===n.role.slice(7));if(index>=6){show('<h2>'+n.name+'</h2><p>'+ (index===6?'望舒：我记得的校园与屏幕里的校园并不完全相同。可以坐下来想想，哪些细节让你认出了这里？':'老陈：真正的季节不会整齐地同时开花。让每一棵树有一点不同，才更接近记忆中的庭院。')+'</p>');return;}
- const current=storyMemory.step;show('<small>连续剧情 / 消失的展签 · '+Math.min(current+1,6)+'/6</small><h2>'+n.name+'</h2><p>'+(current===6?'展签已归位。观众的判断与算法的解释并列呈现，校园感知展继续开放。':index===current?storyText[index]:'请先找到当前线索的保管人：'+campusStoryNpcs[current][0])+'</p><div class="actions">'+(index===current&&current<6?'<button id="campusAdvance">'+(current===0?'接受委托':current===5?'把解释权留给观众':'记录我的观察，继续下一站')+'</button>':'')+'<button id="campusTrack">追踪当前故事</button></div>');if($('#campusAdvance'))$('#campusAdvance').onclick=()=>{storyMemory.step++;selectQuestLine('exhibition');panel.close();toast(storyMemory.step===6?'展签归位 · 校园感知展已完成':'新线索：'+campusStoryNpcs[storyMemory.step][0]);};$('#campusTrack').onclick=()=>{selectQuestLine('exhibition');panel.close();};};
-const previousStoryTarget=storyTarget;storyTarget=function(){if(storyMemory.active&&storyMemory.step<6)return npcs.find(n=>n.role==='campus-'+campusStoryNpcs[storyMemory.step][4]);return previousStoryTarget()};
+talk=function(n){
+ const index=campusStoryNpcs.findIndex(entry=>'campus-'+entry[4]===n.role);
+ if(index<0)return campusStoryTalk(n);
+ voiceClip=null;
+ const step=storyMemory.step;
+ function dialogue(line){show('<small>校园感知展 / 消失的展签</small><h2>'+n.name+'</h2><p>'+line+'</p><div class="actions"></div>');}
+ function option(title,fn){const b=document.createElement('button');b.type='button';b.textContent=title;b.onclick=fn;content.querySelector('.actions').append(b);return b;}
+ if(index>=6){dialogue(index===6?'望舒：哪些细节让你一眼认出这是南苑？':'老陈：绕到树背后看看。即使是同一天，两边的枝头也开得不一样。');return;}
+ if(index===5 && (step===5 || step===6)){
+  if(storyMemory.caption){displayLabel();return;}
+  if(!storyMemory.observation) {
+   dialogue('安然：旧展签还在。你可以为它补一份手记。回想庭院，你先注意到哪一处？');
+   for(const line of observations)option(line,()=>{storyMemory.observation=line;saveCampusStory();talk(n);});
+   return;
+  }
+  dialogue('安然：你记下了“'+storyMemory.observation+'”系统只写了“'+archiveLabel+'”选一句结语，把你的手记挂到一楼展墙。');
+  for(const line of closingLines)option(line,()=>{
+   storyMemory.caption=line;storyMemory.step=6;saveCampusStory();paintGalleryLabel();updateQuest();displayLabel();toast('邀请函已盖章 · 庭院观察者');
+  });return;
+ }
+ if(index!==step){
+  dialogue(step===6?(storyMemory.caption?'樱花已经有了新的展签。美术馆一楼可以读到观众留下的手记。':'原展签已经归档。安然还在馆里，等你添上一句自己的观察。'):exhibitTasks[step]);
+  if(step<6)option('追踪这张展签',()=>{selectQuestLine('exhibition');panel.close();});return;
+ }
+ if(step===2){
+  dialogue('樱宁：在树下站一会儿。要给从没来过南苑的人写一句话，你想让他先看到什么？');
+  for(const line of observations)option(line,()=>{storyMemory.observation=line;advanceLabel(storyMemory.shortRoute?5:3);});
+  return;
+ }
+ const lines={0:'知微：这张展签只写着“校园庭院，樱花，春季。”换到任何一棵树旁都说得通。你能去庭院看看，带回一句只有站在那里才会写下的话吗？',
+  1:'砚舟：这是旧档案里的分类记录。去庭院看看，它漏下了什么？',
+  3:'小满：场边的记录只写投中了几次。我记得的，还有传球前那一声喊。你带回来的观察也有这样的细节。',
+  4:'闻溪：把你的庭院手记带回美术馆吧，让它和系统的记录挂在一起。'};
+ dialogue(lines[step]);
+ const advance=option(({0:'接下展签 · 去庭院',1:'去庭院观察',3:'带着手记去街区',4:'回美术馆挂展签'})[step],()=>{
+  if(step===0)storyMemory.shortRoute=true;
+  advanceLabel(step===0?2:step+1);
+ });advance.id='campusAdvance';
+};
+
+const previousStoryTarget=storyTarget;
+storyTarget=function(){
+ if(!storyMemory.active)return previousStoryTarget();
+ if(storyMemory.step===6&&storyMemory.caption)return galleryLabelSpot;
+ return storyPeople[Math.min(5,storyMemory.step)];
+};
 // Keep the tracked story, HUD and navigator in agreement after every explicit choice.
 function selectQuestLine(line) {
  if (stormStory.accepted || line === 'storm') {
@@ -235,8 +314,8 @@ updateQuest = function() {
  if (storyMemory.active) {
   const step = storyMemory.step;
   $('#questTitle').textContent = step < 6 ? '消失的展签' : '校园感知展 · 展签归位';
-  $('#questText').textContent = step < 6 ? '寻找 ' + campusStoryNpcs[step][0] + '，继续校园感知展的线索。' : '六条观察已收集。可以重温作品、休息，或继续探索外围街区。';
-  $('#chapter').textContent = step < 6 ? '校园故事 · ' + (step + 1) + '/6' : '校园故事 · 已完成';
+  $('#questText').textContent = step < 6 ? exhibitTasks[step] : (storyMemory.caption?'庭院展签已归位。可在一楼展墙重读手记，或打开手册选择下一份委托。':'原展签已归档。可找安然补写庭院手记，也可以继续其他委托。');
+  $('#chapter').textContent = step < 6 ? (storyMemory.shortRoute||step===0?'庭院展签 · '+(step===0?1:step===2?2:3)+'/3':'校园故事 · '+(step+1)+'/6') : '校园故事 · 已完成';
  } else if (stormStory.accepted) {
   const step = storySteps[stormStory.step];
   $('#questTitle').textContent = step ? step.title : '开幕广播已送达';
@@ -253,12 +332,12 @@ const exhibitionQuestBook = showQuests;
 showQuests = function() {
  exhibitionQuestBook();
  const button = document.createElement('button');
- button.textContent = '追踪新剧情：消失的展签';
- button.onclick = () => { selectQuestLine('exhibition'); panel.close(); };
+ button.textContent = storyMemory.step===6 ? '重读庭院展签' : '追踪委托 · 消失的展签';
+ button.onclick = () => { if(storyMemory.step===6){displayLabel();return;} selectQuestLine('exhibition'); panel.close(); };
  const current = document.createElement('section');
  const label = document.createElement('small'), title = document.createElement('h2'), task = document.createElement('p');
  label.textContent = '当前任务'; title.textContent = $('#questTitle').textContent; task.textContent = $('#questText').textContent;
- current.append(label, title, task);
+ current.dataset.currentQuest='';current.append(label, title, task);
  if (!storyMemory.active && !stormStory.accepted && !progress.ending) {
   const next = targetNpc();
   const canTalk = () => npcs[near] === next && !driving && !sitting && !liftJourney && !heroActor?.ragdoll && !nearHotspot && !nearSeat;

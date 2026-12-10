@@ -81,7 +81,7 @@ const roles = [
 ];
 const chapters = [
   ['南苑 · 校门','今天是创作节开幕日。入口处的邀请函上，留着一行空白的署名。'],
-  ['运动场 · 场边','球场上已经有人练球。向导留了张便条：“校园里的每件作品，都藏着一个人的故事。”'],
+  ['运动场 · 场边','球场上传来第一声运球。小屿捎来口信：“先来广场拿邀请函。美术馆有张展签，想请你看看。”'],
   ['创作节 · 邀请','跟随金色标记找到创作节向导。靠近后按 E，或点屏幕上的交谈按钮，领取邀请。']
 ];
 const button = (id, label, primary = false) => '<button type="button" data-menu="'+id+'" class="menu-action'+(primary?' primary':'')+'">'+label+'</button>';

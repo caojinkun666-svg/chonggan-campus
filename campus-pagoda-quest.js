@@ -169,8 +169,32 @@
    }
    addAction(row,pagoda.tracked?'打开地图查看目标':'追踪木塔委托',window.trackPagodaCommission,'journal');
   }
-  const first=content.querySelector('section');
-  if(first)first.after(row);else content.append(row);
+  const current=content.querySelector('[data-current-quest]');
+  const extra=document.createElement('details'), heading=document.createElement('summary');
+  heading.textContent='其他委托与作品线索 · '+progress.done.size+' / '+workDefs.length+' 枚徽章';
+  extra.append(heading,row);
+  const voice=content.querySelector('.voice-controls');
+  if(voice)current.append(voice);
+  for(const item of Array.from(content.children))if(item!==current)extra.append(item);
+  content.append(extra);
+  const invitation=document.createElement('p');
+  invitation.textContent=storyMemory.caption?'南苑创作节邀请函 · 已盖章「庭院观察者」':
+   storyMemory.step===6?'南苑创作节邀请函 · 原展签已归档，可找安然补写手记':
+   progress.invited?'南苑创作节邀请函 · 第一枚印记等你来盖':'南苑创作节邀请函 · 等待领取';
+  current.prepend(invitation);
+  if(storyMemory.caption){
+   const note=document.createElement('p');
+   note.textContent='我的庭院展签　'+storyMemory.observation+storyMemory.caption;current.append(note);
+  }
+  if(!current.querySelector('[data-quest-next]')){
+   const action=document.createElement('button');action.type='button';action.dataset.questNext='';
+   if(storyTarget()){
+    action.textContent=storyMemory.active&&storyMemory.caption?'在地图上查看我的展墙':'在地图上查看任务目标';action.onclick=()=>{panel.close();$('#mapbox').classList.add('expanded');};
+   }else{
+    action.textContent='选择下一份委托';action.onclick=()=>{extra.open=true;heading.focus();};
+   }
+   current.insertBefore(action,voice);
+  }
  };
  if(typeof ready!=='undefined'&&ready)updateQuest();
 })();

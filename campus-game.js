@@ -42,21 +42,26 @@ function savedWorkIds(ids) {
 }
 const saved = readCampusSave('campus-portfolio-v3');
 const completedWorks = savedWorkIds(saved.done);
+const workNotes = workDefs.map((work,i) => {
+ const note = saved.notes?.[i];
+ return completedWorks.has(i) && work.choices.includes(note) ? note : null;
+});
 const progress = {
  started: saved.started === true || completedWorks.size > 0,
+ invited: saved.invited===true || (saved.invited===undefined && (saved.started===true || completedWorks.size>0)),
  done: completedWorks,
  opened: new Set([...savedWorkIds(saved.opened), ...completedWorks]),
  ending: saved.ending === true && completedWorks.size === workDefs.length
 };
 let target = validWorkId(saved.target) ? saved.target : null;
 function save() {
- writeCampusSave('campus-portfolio-v3', {started: progress.started, done: [...progress.done], opened: [...progress.opened], ending: progress.ending, target});
+ writeCampusSave('campus-portfolio-v3', {started: progress.started, invited:progress.invited, done: [...progress.done], opened: [...progress.opened], ending: progress.ending, target, notes:workNotes});
  updateQuest();
 }
 function toast(text){$('#toast').textContent=text;$('#toast').classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('#toast').classList.remove('visible'),3500)}
 let keys={},near=null,yaw=0,zoom=5.2,time=0,moving=false,walkTime=0;
 const playerPos={x:3,z:15};
-const npcs=[{name:'岛屿向导 · 小屿',short:'创作节向导',x:7.4,z:8.3,color:0xd0b286,role:'guide'},...workDefs.map((w,i)=>({...w,id:i,role:'work'})),{name:'邮差 · 风铃',short:'海风邮局',x:-43,z:26,color:0x9c8479,role:'post'},{name:'海岸看守 · 阿潮',short:'海岸漫步',x:49,z:29,color:0x6d9ca4,role:'coast'}];
+const npcs=[{name:'校园向导 · 小屿',short:'创作节向导',x:7.4,z:8.3,color:0xd0b286,role:'guide'},...workDefs.map((w,i)=>({...w,id:i,role:'work'})),{name:'邮差 · 风铃',short:'海风邮局',x:-43,z:26,color:0x9c8479,role:'post'},{name:'海岸看守 · 阿潮',short:'海岸漫步',x:49,z:29,color:0x6d9ca4,role:'coast'}];
 function show(html) {
  stopEmbeddedMedia(); keys = {}; content.innerHTML = html;
  const media = !!content.querySelector('video, iframe.mini-game');
@@ -71,7 +76,7 @@ function show(html) {
  voiceControls(!media);
 }
 function showWork(i){voiceClip=null;currentSpeaker=i+1;const w=workDefs[i];progress.opened.add(i);save();let media='';if(w.range){media='<div class="gallery">'+Array.from({length:w.range[1]-w.range[0]+1},(_,k)=>{const n=w.range[0]+k;return '<figure><button type="button" data-campus-image="assets/works/page-'+String(n).padStart(2,'0')+'.webp"><img '+(k?'loading="lazy"':'')+' src="assets/works/page-'+String(n).padStart(2,'0')+'.webp" alt="'+w.title+' · 展板 '+(k+1)+'"></button><figcaption class="caption">'+w.title+' / '+(k+1)+' · 点击查看大图</figcaption></figure>'}).join('')+'</div>'}else if(w.type==='video'){media='<video data-drama controls playsinline preload="metadata"></video><p>完整短剧 · 约 11 分 22 秒</p><p id="dramaError"></p><p><button type="button" data-campus-frame="downloads.html?file=drama">下载完整版 MP4</button></p>'}else if(i===8){media='<p>已导入完整游戏网页文件，可以直接试玩。创建房间后，把房间号发给好友；房主请保持页面开启。</p><div class="actions"><button type="button" data-campus-frame="downloads.html?file=mahjong">下载完整 Windows 压缩包</button></div><iframe data-mahjong class="mini-game" title="青竹麻将在线试玩" src="games/mahjong/index.html" allow="fullscreen; autoplay" allowfullscreen></iframe><p>Windows 版请完整解压压缩包，再打开文件夹里的青竹麻将.exe；请勿单独移动 EXE。</p>'}else if(i===10){media='<p>网页单机试玩，由三名电脑玩家陪你进行大富翁游戏。</p><button type="button" data-work-launch data-campus-frame="games/town/index.html?from=campus">打开好运小镇 · 网页试玩</button>'}else{media='<div class="choice"><h3>'+w.title+'</h3><p>我制作的'+(i===8?'个人麻将 APP':'大富翁游戏')+'，提供原始 Windows 文件。</p><a href="assets/'+w.file+'" download>下载 '+w.title+' · Windows</a></div>'}show('<small>创作档案 / '+String(i+1).padStart(2,'0')+'</small><h2>'+w.title+'</h2><p>由 '+w.name+' 保管的灵感碎片。</p><div class="actions"><button id="backNpc">返回人物对话 →</button><button id="trackWork">追踪这位伙伴</button></div>'+media);if(i===9)attachDrama();$('#backNpc').onclick=()=>talk(npcs[i+1]);$('#trackWork').onclick=()=>track(i);}
-function talk(n){voiceClip=n.role==='work'?(n.id===1||n.id===2?null:'npc-'+(n.id>=3?n.id+1:n.id)):n.role==='guide'?(progress.done.size===11?'ending':'guide'):n.role;currentSpeaker=n.role==='work'?n.id+1:0;if(n.role==='guide'){if(!progress.started){show('<small>序章 / 创作节之约</small><h2>小岛需要你的灵感。</h2><p>小屿：欢迎回来！今晚是小岛创作节，可是展览的灵感徽章散落在街区里了。十一位伙伴分别保管着一份创作：景观、空间、手绘、游戏，还有影像。</p><p>你愿意沿着街道找到他们，查看作品，再选出自己的创作线索吗？集齐十一枚徽章，我们就在广场点亮创作节。</p><div class="actions"><button id="begin">接受邀请 · 开始探索</button></div>');$('#begin').onclick=()=>{progress.started=true;target=0;selectQuestLine('portfolio');save();panel.close();toast('已领取任务：寻找十一枚灵感徽章')}}else if(progress.done.size===11){show('<small>终章 / 岛上的光</small><h2>每一份创作，都在这里相遇。</h2><p>小屿：你带回了十一枚灵感徽章，也让这座岛有了自己的故事。谢谢你走进这些作品。今晚的创作节，为每一种灵感而亮起。</p><div class="actions"><button id="finish">点亮创作节 ✦</button><button id="allWorks">重温所有作品</button></div>');$('#finish').onclick=()=>{progress.ending=true;selectQuestLine('portfolio');save();panel.close();toast('创作节点亮了！你可以继续自由探索。')};$('#allWorks').onclick=showDirectory}else{show('<small>主线 / 创作节之约</small><h2>还有故事等你发现。</h2><p>小屿：你已经收集 '+progress.done.size+' / 11 枚徽章。街区中的彩色标记是创作伙伴，金色菱形是正在追踪的目标。</p><div class="actions"><button id="next">继续寻找下一份灵感</button></div>');$('#next').onclick=()=>{track(workDefs.findIndex((w,i)=>!progress.done.has(i)))}}return}if(n.role==='post'){show('<small>支线 / 风带来的信</small><h2>一张送给自己的明信片</h2><p>风铃：这些设计、影像和游戏，是岛主人在不同创作方向留下的足迹。你可以不按顺序探索，每一条街都有自己的故事。</p><p>下一站想去哪？我可以把想看的作品标记在你的地图上。</p><div class="actions"><button id="postWorks">挑选下一站</button></div>');$('#postWorks').onclick=showDirectory;return}if(n.role==='coast'){show('<small>支线 / 海岸来信</small><h2>沿着海风慢慢走。</h2><p>阿潮：东边是滨海步道，西边是老街。道路通向展馆、茶馆和放映室。按住 Shift 可以跑起来，在校园里按 W 起步，移动鼠标就能回头看风景。触屏上用手指拖动就行。</p><p>不赶时间的话，也可以看看桥上的车流，等创作节的灯亮起来。</p>');return}const i=n.id,w=workDefs[i],done=progress.done.has(i);show('<small>人物任务 / '+w.short+'</small><h2>'+n.name+'</h2><p>'+w.question+'</p><div class="choice">'+(done?'✓ 已获得这位伙伴的徽章。':progress.opened.has(i)?'第二步 · 选一条你想带走的线索，即可获得徽章。':'第一步 · 查看作品。看完返回这里，告诉我你注意到了什么。')+'</div><div class="actions"><button id="view">'+(done?'再次查看作品':'查看作品 →')+'</button><button id="track">在地图上追踪</button></div>'+(progress.opened.has(i)&&!done?'<p>你想带走哪一条线索？（自由选择）</p><div class="actions">'+w.choices.map((c,k)=>'<button data-choice="'+k+'">'+c+'</button>').join('')+'</div>':''));$('#view').onclick=()=>showWork(i);$('#track').onclick=()=>track(i);content.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{progress.started=true;progress.done.add(i);target=workDefs.findIndex((w,k)=>!progress.done.has(k));if(target<0)target=null;selectQuestLine('portfolio');save();panel.close();toast('✦ 已收集 '+w.short+' · '+progress.done.size+' / 11')})}
+function talk(n){voiceClip=n.role==='work'?(n.id===1||n.id===2?null:'npc-'+(n.id>=3?n.id+1:n.id)):n.role==='guide'?(progress.done.size===11?'ending':'guide'):n.role;currentSpeaker=n.role==='work'?n.id+1:0;if(n.role==='guide'){if(!progress.invited){show('<small>序章 / 创作节之约</small><h2>一封留给你的邀请函</h2><p>小屿：南苑创作节今天开幕。这封邀请函给你，第一枚印记要去美术馆领。</p><p>知微在馆里等你。她说庭院的一张展签看着没错，读起来却不像我们每天经过的地方。去听听怎么回事吧。</p><div class="actions"><button id="begin">收下邀请函 · 去找知微</button></div>');$('#begin').onclick=()=>{progress.started=true;progress.invited=true;target=null;selectQuestLine(storyMemory.step<6?'exhibition':'portfolio');save();panel.close();toast('已领取南苑创作节邀请函')}}else if(progress.done.size===11){show('<small>终章 / 南苑的灯光</small><h2>每一份创作，都在这里相遇。</h2><p>小屿：你带回了十一枚灵感徽章，也让南苑有了自己的故事。谢谢你走进这些作品。今晚的创作节，为每一种灵感而亮起。</p><div class="actions"><button id="finish">点亮创作节 ✦</button><button id="allWorks">重温所有作品</button></div>');$('#finish').onclick=()=>{progress.ending=true;selectQuestLine('portfolio');save();panel.close();toast('创作节点亮了！你可以继续自由探索。')};$('#allWorks').onclick=showDirectory}else{show('<small>主线 / 创作节之约</small><h2>还有故事等你发现。</h2><p>小屿：你已经收集 '+progress.done.size+' / 11 枚徽章。街区中的彩色标记是创作伙伴，金色菱形是正在追踪的目标。</p><div class="actions"><button id="next">继续寻找下一份灵感</button></div>');$('#next').onclick=()=>{track(workDefs.findIndex((w,i)=>!progress.done.has(i)))}}return}if(n.role==='post'){show('<small>支线 / 风带来的信</small><h2>一张送给自己的明信片</h2><p>风铃：这些设计、影像和游戏，是岛主人在不同创作方向留下的足迹。你可以不按顺序探索，每一条街都有自己的故事。</p><p>下一站想去哪？我可以把想看的作品标记在你的地图上。</p><div class="actions"><button id="postWorks">挑选下一站</button></div>');$('#postWorks').onclick=showDirectory;return}if(n.role==='coast'){show('<small>支线 / 海岸来信</small><h2>沿着海风慢慢走。</h2><p>阿潮：东边是滨海步道，西边是老街。道路通向展馆、茶馆和放映室。按住 Shift 可以跑起来，在校园里按 W 起步，移动鼠标就能回头看风景。触屏上用手指拖动就行。</p><p>不赶时间的话，也可以看看桥上的车流，等创作节的灯亮起来。</p>');return}const i=n.id,w=workDefs[i],done=progress.done.has(i);show('<small>人物任务 / '+w.short+'</small><h2>'+n.name+'</h2><p>'+w.question+'</p><div class="choice">'+(done?(workNotes[i]?'我的线索 · '+workNotes[i]:'✓ 已有徽章，可以补记一条观察。'):progress.opened.has(i)?'第二步 · 选一条你想带走的线索，即可获得徽章。':'第一步 · 查看作品。看完返回这里，告诉我你注意到了什么。')+'</div><div class="actions"><button id="view">'+(done?'再次查看作品':'查看作品 →')+'</button><button id="track">在地图上追踪</button></div>'+(progress.opened.has(i)&&!workNotes[i]?'<p>你想带走哪一条线索？（自由选择）</p><div class="actions">'+w.choices.map((c,k)=>'<button data-choice="'+k+'">'+c+'</button>').join('')+'</div>':''));$('#view').onclick=()=>showWork(i);$('#track').onclick=()=>track(i);content.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{workNotes[i]=w.choices[Number(b.dataset.choice)];if(done){save();talk(n);return;}progress.started=true;progress.done.add(i);target=workDefs.findIndex((w,k)=>!progress.done.has(k));if(target<0)target=null;selectQuestLine('portfolio');save();panel.close();toast('✦ 已收集 '+w.short+' · '+progress.done.size+' / 11')})}
 function track(i) {
  target = i;
  if (i !== null) progress.started = true;
@@ -98,7 +103,7 @@ function workBadgeStatus(i) {
 function showQuests() {
  voiceClip = null;
  const rows = workDefs.map((work, i) => '<li><button data-track="' + i + '">' + work.short +
-  ' · ' + workBadgeStatus(i) + ' · 追踪' + '</button></li>');
+  ' · ' + workBadgeStatus(i) + ' · 追踪' + '</button>' + (workNotes[i] ? '<p>我的线索 · '+workNotes[i]+'</p>' : '') + '</li>');
  show('<small>任务手册 / 创作节之约</small><h2>' + progress.done.size + ' / ' + workDefs.length +
   ' 枚灵感徽章</h2><p>选择一份作品可在地图上追踪它的伙伴。看完作品后，向伙伴说出你关注的线索。</p>' +
   '<ul class="work-checklist" aria-label="作品徽章进度">' + rows.join('') +
@@ -115,7 +120,7 @@ function updateQuest() {
  if (progress.ending) {
   title.textContent = '自由探索'; text.textContent = '所有徽章已集齐。可以重温作品或继续探索街区。';
  } else if (!progress.started) {
-  title.textContent = '创作节之约'; text.textContent = '到广场找小屿交谈，选择「接受邀请」，开始收集徽章。';
+  title.textContent = '创作节之约'; text.textContent = '去广场找小屿，领取南苑创作节的邀请函。';
  } else if (total === count) {
   title.textContent = '点亮创作节'; text.textContent = '十一枚徽章已集齐。返回广场找小屿，选择「点亮创作节」。';
  } else if (target === null) {
@@ -128,7 +133,7 @@ function updateQuest() {
   else text.textContent = '待查看 · 去找' + work.name + '交谈，打开《' + work.title + '》。';
  }
 }
-$('#close').onclick=()=>panel.close();panel.addEventListener('close',()=>{const v=content.querySelector('video');if(v)v.pause();keys={}});$('#overview').onclick=showDirectory;$('#quests').onclick=showQuests;$('#guide').onclick=()=>{voiceClip=null;show('<small>探索指南</small><h2>走进自己的创作世界。</h2><p>WASD 或方向键：相对镜头行走。按 K 或在锁定视角后点鼠标左键出拳，再按一次可接另一拳。触屏点「击打」。按住 Shift 奔跑，触屏可长按 ↑ 奔跑。空格：跳跃。靠近停放车辆按 F 上车，再按 F 安全下车。开车时 W 加速，S 刹停后继续按住可倒车，A/D 转向，松开方向键会回正，空格刹车。触屏可左手转向、右手踩油门。点击校园场景或按 WASD 开始移动，鼠标会隐藏，可连续向同一方向转身。按 Esc 释放鼠标，打开地图、任务或作品时也会自动释放。回到场景后可再次点击或按 WASD 恢复环视。按住 Ctrl 可暂时停住镜头。Q / R 也可转向，滚轮可拉近或拉远。触屏使用右下角方向键行走，拖动画面环视。</p><p>靠近人物按 E 或点击下方按钮交谈。J 打开任务手册，M 展开地图，Esc 关闭对话。金色菱形是追踪目标，绿点表示已完成任务。</p><p>本次故事为作品展示而创作。先查看作品，再返回人物对话，任选一条观察线索即可获得徽章。作品目录也可以直接浏览。</p><p>你的任务进度会保存在当前浏览器。角色对话会播放本地中文配音，可以在对话窗口重播或关闭，也可以使用左下角配音开关。</p>')};$('#home').onclick=()=>{if(driving)exitVehicle(true);jumpHeight=0;jumpVelocity=0;playerPos.x=3;playerPos.z=15;yaw=0;toast('已返回入岛广场')};$('#expandMap').onclick=()=>$('#mapbox').classList.toggle('expanded');function interact(){if(!driving&&near!==null&&!panel.open)talk(npcs[near])}$('#interact').onclick=interact;
+$('#close').onclick=()=>panel.close();panel.addEventListener('close',()=>{const v=content.querySelector('video');if(v)v.pause();keys={}});$('#overview').onclick=showDirectory;$('#quests').onclick=showQuests;$('#guide').onclick=()=>{voiceClip=null;show('<small>探索指南</small><h2>走进自己的创作世界。</h2><p>WASD 或方向键：相对镜头行走。按 K 或在锁定视角后点鼠标左键出拳，再按一次可接另一拳。触屏点「击打」。按住 Shift 奔跑，触屏可长按 ↑ 奔跑。空格：跳跃。靠近停放车辆按 F 上车，再按 F 安全下车。开车时 W 加速，S 刹停后继续按住可倒车，A/D 转向，松开方向键会回正，空格刹车。触屏可左手转向、右手踩油门。点击校园场景或按 WASD 开始移动，鼠标会隐藏，可连续向同一方向转身。按 Esc 释放鼠标，打开地图、任务或作品时也会自动释放。回到场景后可再次点击或按 WASD 恢复环视。按住 Ctrl 可暂时停住镜头。Q / R 也可转向，滚轮可拉近或拉远。触屏使用右下角方向键行走，拖动画面环视。</p><p>靠近人物按 E 或点击下方按钮交谈。J 打开任务手册，M 展开地图，Esc 关闭对话。金色菱形是追踪目标，绿点表示已完成任务。</p><p>本次故事为作品展示而创作。先查看作品，再返回人物对话，任选一条观察线索即可获得徽章。作品目录也可以直接浏览。</p><p>你的任务进度会保存在当前浏览器。角色对话会播放本地中文配音，可以在对话窗口重播或关闭，也可以使用左下角配音开关。</p>')};$('#home').onclick=()=>{if(driving)exitVehicle(true);jumpHeight=0;jumpVelocity=0;playerPos.x=3;playerPos.z=15;yaw=0;toast('已返回南苑广场')};$('#expandMap').onclick=()=>$('#mapbox').classList.toggle('expanded');function interact(){if(!driving&&near!==null&&!panel.open)talk(npcs[near])}$('#interact').onclick=interact;
 addEventListener('keydown',e=>{if(panel.open)return;const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();keys[k]=true;if(!e.repeat){if(k==='e')interact();if(k==='f')toggleVehicle();if(k===' ')jump();if(k==='j')showQuests();if(k==='m')$('#mapbox').classList.toggle('expanded')}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);addEventListener('blur',()=>keys={});document.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true};b.onpointerup=b.onpointercancel=()=>keys[b.dataset.key]=false});
 $('#world').addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(3.6,Math.min(8,zoom+e.deltaY*.004))},{passive:false});
 // Chinese character narration, using packaged MP3 dialogue with device speech as a fallback.
@@ -156,7 +161,8 @@ function stopVoice() {
 function speakDialogue() {
  stopVoice();
  if(!voiceEnabled||!panel.open||document.hidden)return;
- const paragraphs=Array.from(content.querySelectorAll(':scope > p')).slice(0,3).map(p=>p.textContent.trim()).filter(Boolean);
+ const reading=content.querySelector('[data-current-quest]')||content;
+ const paragraphs=Array.from(reading.querySelectorAll(':scope > p')).slice(0,3).map(p=>p.textContent.trim()).filter(Boolean);
  const lines=(paragraphs.length?paragraphs:[content.querySelector('h2')?.textContent||''])
   .flatMap(p=>p.split(/(?=当前还需要：)/u)).map(s=>s.trim()).filter(Boolean);
  if(!lines.length)return;

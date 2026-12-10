@@ -197,6 +197,10 @@
  line-height: 1.35;
  letter-spacing: .07em;
 }
+.ring-meta [data-gallery-mode] {
+ min-height:32px; padding:4px 12px; border:1px solid #76958b; border-radius:5px;
+ color:#e4f6ed; background:#173337; cursor:pointer; font:inherit;
+}
 .ring-meta [data-count] {font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums;}
 .ring-meta i {width: 24px; border-top: 1px solid #9d9077;}
 .ring-gallery [data-title] {
