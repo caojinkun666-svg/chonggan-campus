@@ -1,6 +1,6 @@
 'use strict';
 // Versioned startup telemetry is available even when a later script fails.
-window.campusBuild='campus-32';
+window.campusBuild='campus-33';
 window.campusLoadState={version:window.campusBuild,stage:'正在准备校园',progress:0,models:0,started:performance.now(),events:[],errors:[]};
 let campusSliceStart=performance.now();
 let campusGraphicsInterrupted=false;
@@ -17,8 +17,23 @@ function campusRecord(stage,progress){
  window.dispatchEvent(new CustomEvent('campus:stage',{detail:s}));
 }
 async function campusPhase(name,progress,work){campusRecord(name,progress);await campusYield();const start=performance.now();const result=await work();window.campusLoadState.events.push({stage:name+'完成',ms:Math.round(performance.now()-window.campusLoadState.started),duration:Math.round(performance.now()-start)});return result;}
-function campusError(message){const s=window.campusLoadState;s.errors.push(String(message));s.error=String(message);s.stage='启动遇到问题 · 点击加载诊断';window.campusIntro?.close();}
-addEventListener('error',e=>{if(e.target!==window){const el=e.target;const url=el.src||el.href;if(url)window.campusLoadState.errors.push('资源加载失败：'+url.split('/').pop());if(el.tagName==='SCRIPT')campusError('脚本加载失败：'+url.split('/').pop());}else campusError(e.message||'脚本执行失败');},true);
+function recordCampusError(message) {
+ const errors=window.campusLoadState.errors;
+ const detail=String(message).slice(0,1000);
+ if (errors[errors.length-1] !== detail) {
+  if (errors.length >= 50) errors.shift();
+  errors.push(detail);
+ }
+ return detail;
+}
+function campusError(message) {
+ const s=window.campusLoadState;
+ s.error=recordCampusError(message);
+ if (s.progress === 1 && !campusGraphicsInterrupted) return;
+ s.stage='启动遇到问题 · 点击加载诊断';
+ window.campusIntro?.close();
+}
+addEventListener('error',e=>{if(e.target!==window){const el=e.target;const url=el.src||el.href;if(!url)return;if(el.tagName==='SCRIPT')campusError('脚本加载失败：'+url.split('/').pop());else recordCampusError('资源加载失败：'+url.split('/').pop());}else campusError(e.message||'脚本执行失败');},true);
 addEventListener('unhandledrejection',e=>campusError(e.reason?.message||e.reason||'异步任务失败'));
 addEventListener('DOMContentLoaded',()=>{
  const canvas=document.querySelector('#world');

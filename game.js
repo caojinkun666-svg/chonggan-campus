@@ -15,10 +15,38 @@ const workDefs=[
  {title:'我的短剧 · 完整版',short:'海风放映室',name:'放映员 · 小映',x:28,z:8,color:0xbd9479,type:'video',question:'放映室的灯亮了。打开完整短剧，为创作节带回一段影像记忆。',choices:['镜头中的故事','人物与情绪','影像的节奏']},
  {title:'好运小镇联机版',short:'好运小镇',name:'游戏设计师 · 阿运',x:8,z:43,color:0xb5a065,type:'download',file:'town.exe',question:'大富翁的棋盘也可以是一座小镇。看看我的游戏，为创作节留下你的游戏灵感。',choices:['小镇探索','联机与相遇','游戏中的创作']}
 ];
-let saved={};try{saved=JSON.parse(localStorage.getItem('dream-island-v2')||'{}')}catch{}
-const progress={started:!!saved.started,done:new Set((saved.done||[]).filter(i=>Number.isInteger(i)&&i>=0&&i<workDefs.length)),opened:new Set((saved.opened||[]).filter(i=>Number.isInteger(i)&&i>=0&&i<workDefs.length)),ending:!!saved.ending};
-let target=Number.isInteger(saved.target)&&saved.target>=0&&saved.target<workDefs.length?saved.target:null;
-function save(){try{localStorage.setItem('dream-island-v2',JSON.stringify({started:progress.started,done:[...progress.done],opened:[...progress.opened],ending:progress.ending,target}))}catch{}}
+function readIslandSave(key) {
+ try {
+  const record=JSON.parse(localStorage.getItem(key));
+  if(record && typeof record==='object' && !Array.isArray(record)) return record;
+ } catch {}
+ return {};
+}
+let warnedAboutSave=false;
+function writeIslandSave(key, record) {
+ try {
+  localStorage.setItem(key,JSON.stringify(record));
+ } catch {
+  if(!warnedAboutSave){
+   warnedAboutSave=true;
+   setTimeout(()=>toast('浏览器未能保存进度，本次打开期间仍可继续游玩。'),0);
+  }
+ }
+}
+function validWorkId(id){return Number.isInteger(id) && id>=0 && id<workDefs.length;}
+function savedWorkIds(ids){return new Set(Array.isArray(ids)?ids.filter(validWorkId):[]);}
+const saved=readIslandSave('dream-island-v2');
+const completedWorks=savedWorkIds(saved.done);
+const progress={
+ started:saved.started===true || completedWorks.size>0,
+ done:completedWorks,
+ opened:new Set([...savedWorkIds(saved.opened),...completedWorks]),
+ ending:saved.ending===true && completedWorks.size===workDefs.length
+};
+let target=validWorkId(saved.target)?saved.target:null;
+function save(){
+ writeIslandSave('dream-island-v2',{started:progress.started,done:[...progress.done],opened:[...progress.opened],ending:progress.ending,target});
+}
 function toast(text){$('#toast').textContent=text;$('#toast').classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('#toast').classList.remove('visible'),3500)}
 let keys={},near=null,yaw=0,zoom=5.2,time=0,moving=false,walkTime=0;
 const playerPos={x:3,z:15};

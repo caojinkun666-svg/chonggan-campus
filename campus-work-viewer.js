@@ -1,9 +1,14 @@
 'use strict';
 const campusWorkViewer = (() => {
  let active = null;
+ const exhibitFrames = new Set([
+  'downloads.html?file=mahjong', 'downloads.html?file=drama', 'games/town/index.html?from=campus'
+ ].map(path => new URL(path, location.href).href));
  function present(url, title, opener, isFrame) {
-  const src = new URL(url, location.href);
-  if (src.origin !== location.origin || !panel.open) return;
+  if (!url || !panel.open) return;
+  let src;
+  try { src = new URL(url, location.href); } catch { return; }
+  if (src.protocol !== location.protocol || src.origin !== location.origin || (isFrame && !exhibitFrames.has(src.href))) return;
   active?.close();
   const dialog = document.createElement('dialog');
   dialog.className = 'campus-detail';

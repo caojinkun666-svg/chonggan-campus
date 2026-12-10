@@ -3,8 +3,13 @@
 // constrained skeletal ragdolls, and a bounded pool of weather/impact effects.
 const interiors=[],hotspots=[],modelHitboxes=[],ragdolls=[],impactParticles=[],clouds=[];
 let indoor=null,nearHotspot=null,weatherMode='auto',weatherWet=0,skyDome=null,weatherClock=0,physicsTime=0,impactShake=0,physicsDebug=false;
-let storySaved={};try{storySaved=JSON.parse(localStorage.getItem('dream-island-storm')||'{}')}catch{}
-const stormStory={step:Math.max(0,Math.min(5,Number(storySaved.step)||0)),accepted:!!storySaved.accepted,metMechanic:!!storySaved.metMechanic};
+const storySaved=readIslandSave('dream-island-storm');
+const savedStep=typeof storySaved.step==='string'?Number(storySaved.step):storySaved.step;
+const stormStory={
+ step:Number.isFinite(savedStep)?Math.max(0,Math.min(5,Math.trunc(savedStep))):0,
+ accepted:storySaved.accepted===true,
+ metMechanic:storySaved.metMechanic===true
+};
 const storySteps=[
  {title:'一封被雨打湿的邀请',task:'去海风邮局找风铃，读一读停电通知。',object:'letter',npc:'post',text:'风铃：昨夜阵雨让放映设备停了电。邀请函已经寄出，我们不能让大家白跑。把这张维修单带给修车师傅阿衡，他在海风大道等你。'},
  {title:'备用电源',task:'与阿衡交谈，再到青竹茶馆取备用电源。',object:'battery',npc:'mechanic',text:'阿衡：电缆没有断，是备用电源被借去办茶会了。茶馆门开着，阿茶把电源放在后面的木柜上。拿到后，再去设计馆找馆员。'},
@@ -21,7 +26,7 @@ const extraNpcs=[
  {name:'气象观察员 · 云笙',short:'看云的人',x:50,z:42,role:'weather',color:0x9eb9c2}
 ];
 npcs.push(...extraNpcs);
-function saveStorm(){try{localStorage.setItem('dream-island-storm',JSON.stringify(stormStory))}catch{}updateStormHud()}
+function saveStorm(){writeIslandSave('dream-island-storm',stormStory);updateStormHud()}
 function stormAdvance(object){const s=storySteps[stormStory.step];if(!s)return toast('创作节的电台已经响起，欢迎继续探索。');if(s.object!==object){toast('当前线索：'+s.task);return false}stormStory.accepted=true;stormStory.step++;saveStorm();toast(stormStory.step===5?'电台传来好消息：创作节如约开场！':'线索已记录 · '+storySteps[stormStory.step].title);return true}
 const baseTalk=talk;
 talk=function(n){

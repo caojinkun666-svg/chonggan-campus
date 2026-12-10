@@ -693,6 +693,8 @@ System.register("chunks:///_virtual/NetworkManager.ts", ['./rollupPluginModLoBab
           this.ownerKey = '';
           this.directoryKey = '';
           this.reconnectTimer = void 0;
+          this.reconnectAttempts = 0;
+          this.publicIdentity = '';
           this.heartbeat = void 0;
           this.hostTimer = void 0;
           this.renew = void 0;
@@ -808,6 +810,8 @@ System.register("chunks:///_virtual/NetworkManager.ts", ['./rollupPluginModLoBab
                   this.token = '';
                   this.nick = nick;
                   this.endpoint = "ws://127.0.0.1:" + port;
+                  this.reconnectAttempts = 0;
+                  this.publicIdentity = '';
                   this.connect();
                   _context2.next = 31;
                   break;
@@ -840,6 +844,9 @@ System.register("chunks:///_virtual/NetworkManager.ts", ['./rollupPluginModLoBab
                   }
                   throw Error('请先离开当前房间');
                 case 2:
+                  if (this.directory === 'auto') PublicSocket.requireSecureContext();
+                  this.publicIdentity = '';
+                  this.reconnectAttempts = 0;
                   relay = this.directory === 'auto' ? new PublicHost() : new RelayHost();
                   _context3.prev = 3;
                   _context3.next = 6;
@@ -952,6 +959,7 @@ System.register("chunks:///_virtual/NetworkManager.ts", ['./rollupPluginModLoBab
                     _context4.next = 9;
                     break;
                   }
+                  PublicSocket.requireSecureContext();
                   _context4.t0 = "public://" + code;
                   _context4.next = 12;
                   break;
@@ -966,7 +974,9 @@ System.register("chunks:///_virtual/NetworkManager.ts", ['./rollupPluginModLoBab
                   this.nick = nick;
                   this.ownerKey = ownerKey;
                   this.endpoint = endpoint;
-                  this.token = sys.localStorage.getItem(this.tokenKey()) || '';
+                  this.publicIdentity = '';
+                  this.reconnectAttempts = 0;
+                  this.token = this.directory === 'auto' ? '' : sys.localStorage.getItem(this.tokenKey()) || '';
                   this.connect();
                 case 19:
                 case "end":
@@ -980,6 +990,9 @@ System.register("chunks:///_virtual/NetworkManager.ts", ['./rollupPluginModLoBab
           return join;
         }();
         _proto.tokenKey = function tokenKey() {
+          if (this.endpoint.startsWith('public://')) {
+            return this.publicIdentity ? "seat:public:v3:" + this.publicIdentity : '';
+          }
           return "seat:" + this.directory + ":" + this.code;
         };
         _proto.connect = function connect() {
@@ -987,13 +1000,22 @@ System.register("chunks:///_virtual/NetworkManager.ts", ['./rollupPluginModLoBab
             _this$ws,
             _this4 = this;
           this.stopped = false;
+          clearTimeout(this.reconnectTimer);
           this.status = '连接中';
           (_this$onChange = this.onChange) == null || _this$onChange.call(this);
-          (_this$ws = this.ws) == null || _this$ws.close();
-          var ws = this.endpoint.startsWith('public://') ? new PublicSocket(this.code) : new WebSocket(this.endpoint);
+          _this$ws = this.ws;
+          this.ws = undefined;
+          _this$ws == null || _this$ws.close();
+          var publicRoom = this.endpoint.startsWith('public://');
+          var localDescriptor = publicRoom && this.isHost && this.relay && this.relay.descriptor;
+          var ws = publicRoom ? new PublicSocket(this.code, this.publicIdentity, localDescriptor) : new WebSocket(this.endpoint);
           this.ws = ws;
           ws.onopen = function () {
-            if (_this4.ws !== ws) return;
+            if (_this4.ws !== ws || _this4.stopped) return;
+            if (publicRoom) {
+              _this4.publicIdentity = ws.roomIdentity;
+              _this4.token = sys.localStorage.getItem(_this4.tokenKey()) || '';
+            }
             _this4.status = '已连接';
             _this4.lastReceive = Date.now();
             _this4.send({
@@ -1001,7 +1023,7 @@ System.register("chunks:///_virtual/NetworkManager.ts", ['./rollupPluginModLoBab
               code: _this4.code,
               nick: _this4.nick,
               token: _this4.token,
-              ownerKey: _this4.ownerKey
+              ownerKey: !publicRoom || (localDescriptor && PublicSocket.roomIdentity(_this4.code, localDescriptor) === ws.roomIdentity) ? _this4.ownerKey : ''
             });
           };
           ws.onmessage = function (event) {
@@ -1010,6 +1032,7 @@ System.register("chunks:///_virtual/NetworkManager.ts", ['./rollupPluginModLoBab
             try {
               var m = JSON.parse(String(event.data));
               if (m.type === 'welcome') {
+                _this4.reconnectAttempts = 0;
                 _this4.token = m.token;
                 sys.localStorage.setItem(_this4.tokenKey(), m.token);
                 sys.localStorage.setItem('lastRoom', _this4.code);
@@ -1037,16 +1060,28 @@ System.register("chunks:///_virtual/NetworkManager.ts", ['./rollupPluginModLoBab
             }
           };
           ws.onerror = function () {
+            if (_this4.ws !== ws || _this4.stopped) return;
             _this4.status = '连接失败：请确认房间号、房主在线及网络可用';
             _this4.onChange == null || _this4.onChange();
           };
           ws.onclose = function () {
             if (_this4.ws !== ws) return;
+            if (ws.permanentFailure || _this4.reconnectAttempts >= 5) {
+              _this4.disconnect();
+              _this4.state = undefined;
+              _this4.status = ws.permanentFailure || (_this4.isHost ? '重连未成功，请检查网络，关闭房间后重建。' : '重连未成功，请检查网络后重新加入房间。');
+              _this4.onError == null || _this4.onError(_this4.status);
+              _this4.onChange == null || _this4.onChange();
+              return;
+            }
             _this4.status = _this4.stopped ? '已断开' : '断线，正在重连';
             _this4.onChange == null || _this4.onChange();
-            if (!_this4.stopped) _this4.reconnectTimer = setTimeout(function () {
-              return _this4.connect();
-            }, 2000);
+            if (!_this4.stopped) {
+              _this4.reconnectAttempts++;
+              _this4.reconnectTimer = setTimeout(function () {
+                if (!_this4.stopped && _this4.ws === ws) _this4.connect();
+              }, 2000);
+            }
           };
           if (!this.heartbeat) this.heartbeat = setInterval(function () {
             var _this4$ws;
@@ -1075,10 +1110,13 @@ System.register("chunks:///_virtual/NetworkManager.ts", ['./rollupPluginModLoBab
         _proto.disconnect = function disconnect() {
           var _this$ws3;
           this.stopped = true;
+          this.status = '已断开';
           clearTimeout(this.reconnectTimer);
           clearInterval(this.heartbeat);
           this.heartbeat = undefined;
-          (_this$ws3 = this.ws) == null || _this$ws3.close();
+          _this$ws3 = this.ws;
+          this.ws = undefined;
+          _this$ws3 == null || _this$ws3.close();
         };
         _proto.closeHost = function closeHost() {
           var _this$native, _this$relay, _this$onChange2;
@@ -1095,7 +1133,7 @@ System.register("chunks:///_virtual/NetworkManager.ts", ['./rollupPluginModLoBab
           (_this$onChange2 = this.onChange) == null || _this$onChange2.call(this);
         };
         _proto.forget = function forget() {
-          if (this.code) sys.localStorage.removeItem(this.tokenKey());
+          if (this.code && this.tokenKey()) sys.localStorage.removeItem(this.tokenKey());
           this.token = '';
         };
         return NetworkManager;
@@ -1728,8 +1766,12 @@ System.register("chunks:///_virtual/PublicRelay.ts", ['./rollupPluginModLoBabelH
 
       /** WebSocket 形状的加密连接，供现有重连、座位凭证与消息处理代码复用。 */
       var PublicSocket = exports('PublicSocket', /*#__PURE__*/function () {
-        function PublicSocket(code) {
+        function PublicSocket(code, expectedIdentity, hostDescriptor) {
           var _this6 = this;
+          this.expectedIdentity = expectedIdentity;
+          this.hostDescriptor = hostDescriptor;
+          this.roomIdentity = '';
+          this.permanentFailure = '';
           this.readyState = 0;
           this.onopen = void 0;
           this.onmessage = void 0;
@@ -1751,6 +1793,19 @@ System.register("chunks:///_virtual/PublicRelay.ts", ['./rollupPluginModLoBabelH
           });
         }
         var _proto3 = PublicSocket.prototype;
+        PublicSocket.requireSecureContext = function () {
+          if (globalThis.crypto && globalThis.crypto.subtle) return;
+          var link = typeof document !== 'undefined' && document.getElementById('mahjongSecurePlay');
+          if (link && location.origin === 'http://117.131.156.77:11060') link.hidden = false;
+          throw Error('公共房间需要 HTTPS 安全连接。请从安全网址打开后再加入。');
+        };
+        PublicSocket.roomIdentity = function (code, room) {
+          var key = room && room.pub;
+          if (!room || room.code !== code || room.version !== 2 || !/^[a-f0-9]{32}$/.test(room.session) ||
+              !key || key.kty !== 'EC' || key.crv !== 'P-256' ||
+              !/^[A-Za-z0-9_-]{43}$/.test(key.x) || !/^[A-Za-z0-9_-]{43}$/.test(key.y)) return '';
+          return [code, room.session, key.x, key.y].join(':');
+        };
         _proto3.open = /*#__PURE__*/function () {
           var _open2 = _asyncToGenerator( /*#__PURE__*/_regeneratorRuntime().mark(function _callee7(code) {
             var _this7 = this,
@@ -1760,7 +1815,7 @@ System.register("chunks:///_virtual/PublicRelay.ts", ['./rollupPluginModLoBabelH
               while (1) switch (_context7.prev = _context7.next) {
                 case 0:
                   _context7.next = 2;
-                  return findRoom(code);
+                  return this.hostDescriptor || findRoom(code);
                 case 2:
                   d = _context7.sent;
                   if (!(this.readyState === 3)) {
@@ -1775,6 +1830,11 @@ System.register("chunks:///_virtual/PublicRelay.ts", ['./rollupPluginModLoBabelH
                   }
                   throw Error('房间不存在或房主已离线');
                 case 7:
+                  this.roomIdentity = PublicSocket.roomIdentity(code, d);
+                  if (!this.roomIdentity || (this.expectedIdentity && this.roomIdentity !== this.expectedIdentity)) {
+                    this.permanentFailure = '房间身份已变化，旧座位已停止重连。请重新确认房间号。';
+                    throw Error(this.permanentFailure);
+                  }
                   _context7.next = 9;
                   return pair();
                 case 9:
