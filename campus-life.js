@@ -38,7 +38,7 @@ function updateCourtSounds() {
   if (height !== lastBasketHeight) basketFalling = height < lastBasketHeight;
   lastBasketHeight = height;
  } else {lastBasketHeight = NaN; basketFalling = false;}
- if (tennisBall?.visible) {
+ if (tennisBall?.visible && !courtTeams.tennis.breakPoint) {
   const z = tennisBall.position.z, direction = Math.sign(z - lastTennisZ);
   if (direction && tennisDirection && direction !== tennisDirection) {
    const receiver = campusLife.find(a => a.lifeSpec.type === 'tennis' && a.model.visible && !a.ragdoll && Math.abs(a.group.position.z - z) < 2.2);

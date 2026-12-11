@@ -3,7 +3,7 @@
 const fittedRooms=[],lifts=[],newDistrictNpcs=[];let currentStorey=null,liftJourney=null;
 const interiorMats=new Map;
 function fitMaterial(i){if(interiorMats.has(i))return interiorMats.get(i);const t=new THREE.TextureLoader().load('campus-interiors.webp');t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(.5,.5);t.offset.set(i%2*.5,i<2?.5:0);const m=new THREE.MeshStandardMaterial({map:t,roughness:.86,side:THREE.DoubleSide});interiorMats.set(i,m);return m;}
-function wallArt(g,x,y,z,page,rotation=0,w=2.1){const t=new THREE.TextureLoader().load('assets/works/page-'+String(page).padStart(2,'0')+'.webp');t.colorSpace=THREE.SRGBColorSpace;const p=framedArtPlane(w,1.35,new THREE.MeshStandardMaterial({map:t,roughness:.8,side:THREE.DoubleSide}),x,y,z,0,g);p.rotation.y=rotation;return p;}
+function wallArt(g,x,y,z,page,rotation=0,w=2.1){const p=portfolioPlane(page,w,1.35,{roughness:.8,side:THREE.DoubleSide},x,y,z,0,g);p.rotation.y=rotation;return p;}
 function roomAction(title,x,z,y,fn){const h=addHotspot(title,x,z,fn);h.floorY=y;h.mark.position.y=y+1.8;h.mark.scale.set(1.4,.35,1);return h;}
 function liftMenu(l){if(driving||liftJourney)return;voiceClip=null;show('<small>电梯 / '+l.name+'</small><h2>选择楼层</h2><p>进入轿厢后平稳升降，到站后可以走出参观。楼层为创作展陈示意。</p><div class="actions">'+l.levels.map((y,i)=>'<button data-storey="'+i+'">'+(i+1)+'F · '+['入口展厅','作品画廊','创作工作室','阅读展厅','观景展厅'][i]+'</button>').join('')+'</div>');content.querySelectorAll('[data-storey]').forEach(b=>b.onclick=()=>{const to=+b.dataset.storey,from=groundAt(playerPos.x,playerPos.z);panel.close();keys={};jumpHeight=0;grounded=true;currentStorey={room:l.room,y:from,index:to};playerPos.x=l.x;playerPos.z=l.z;liftJourney={lift:l,from,to:l.levels[to],elapsed:0,duration:1.2+Math.abs(l.levels[to]-from)/3,index:to};toast('电梯运行中 · 前往 '+(to+1)+'F');});}
 function floorDeck(g,w,d,y,mat,holeX,holeZ){const shape=new THREE.Shape;shape.moveTo(-w/2,-d/2);shape.lineTo(w/2,-d/2);shape.lineTo(w/2,d/2);shape.lineTo(-w/2,d/2);shape.closePath();const h=new THREE.Path;h.moveTo(holeX-1.17,-holeZ-1.17);h.lineTo(holeX-1.17,-holeZ+1.17);h.lineTo(holeX+1.17,-holeZ+1.17);h.lineTo(holeX+1.17,-holeZ-1.17);h.closePath();shape.holes.push(h);const geo=new THREE.ExtrudeGeometry(shape,{depth:.14,bevelEnabled:false});geo.translate(0,0,-.14);const uv=geo.attributes.uv,pos=geo.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,(pos.getX(i)+w/2)/w,(pos.getY(i)+d/2)/d);const deckMat=mat.clone();deckMat.side=THREE.DoubleSide;const m=mesh(geo,deckMat,0,y,0,g);m.userData.floorDeck=true;m.rotation.x=-Math.PI/2;return m;}
@@ -163,9 +163,72 @@ function fitArcade(g,serial){const {width:w,depth:d}=g.userData,x=g.position.x,z
  if(serial%2===0||serial===5){for(const side of [-1,1]){const sx=side*(w/2-1.1);arcadeShelfFrame(g,sx,side);for(let j=0;j<4;j++)box(.75,.1,3.5,materials.wood,sx,.7+j*.55,0,g);for(let k=0;k<10;k++)box(.12,.3,.3,simple([0x59756c,0xbd835b,0xd2bb8c][k%3]),sx,1.0+(k%3)*.55,-1.4+(k%5)*.65,g);wallCollider(x+sx,z,.8,3.5,'商店陈列架',.2,2.5);}roomAction('浏览文创与设计',x+2,z+1,.2,()=>{voiceClip=null;show('<h2>'+title+'</h2><p>这里是虚拟文创展售空间。查看设计作品，了解从概念到物件的过程。</p><button id="shopWork">查看设计系列</button>');$('#shopWork').onclick=()=>showWork(6)});}else roomAction('进入 '+title,x+2,z+1,.2,()=>showWork(serial%8));
  const n={name:title.split(' · ')[0]+'店主',short:title,x:x-3,z:z+2,role:'district-shop-'+serial,color:0xb8b29d};npcs.push(n);newDistrictNpcs.push(n);
 }
-let cinemaVideo=null,cinemaHls=null,cinemaScreen=null;
-function buildCinema(g,x,z,w,d){buildCinema.center={x,z};box(w-.5,4.4,.12,fitMaterial(2),0,2.4,-d/2+.8,g);cinemaScreen=framedArtPlane(w-3,2.6,new THREE.MeshBasicMaterial({color:0xeeeeee}),0,2.5,-d/2+1,0,g);cinemaScreen.material.map=textTexture('海风影院 / 完整短剧','#172829','#f6e2b4');for(let row=0;row<3;row++)for(const side of [-1,1])for(let col=0;col<3;col++){const xx=side*(1.5+col*1.25),zz=-1+row*1.8;box(.9,.16,.8,simple(0x6e3d42),xx,.65,zz,g);box(.9,.85,.16,simple(0x6e3d42),xx,1,zz+.4,g);wallCollider(x+xx,z+zz,.9,1.0,'影院座椅',.2,1.3);}roomAction('影院 · 播放 / 暂停短剧',x,z+3,.2,toggleCinema);roomAction('影院 · 全屏观看完整短剧',x,z-3,.2,()=>showWork(9));const n={name:'影院值班员 · 小映',short:'室内影院',x:x+5,z:z+4,role:'district-cinema',color:0xbd9c93};npcs.push(n);newDistrictNpcs.push(n);}
-function toggleCinema(){if(!cinemaVideo){cinemaVideo=document.createElement('video');cinemaVideo.playsInline=true;cinemaVideo.crossOrigin='anonymous';cinemaVideo.preload='none';cinemaVideo.volume=.65;if(cinemaVideo.canPlayType('application/vnd.apple.mpegurl'))cinemaVideo.src='assets/drama/full.m3u8';else if(window.Hls&&Hls.isSupported()){cinemaHls=new Hls({maxBufferLength:20});cinemaHls.loadSource('assets/drama/full.m3u8');cinemaHls.attachMedia(cinemaVideo);}else return showWork(9);cinemaScreen.material.map=new THREE.VideoTexture(cinemaVideo);cinemaScreen.material.color.setHex(0xffffff);cinemaScreen.material.needsUpdate=true;}if(cinemaVideo.paused)cinemaVideo.play().then(()=>toast('影院放映中 · E 可暂停')).catch(()=>toast('加载短剧中，请再次按 E 播放'));else{cinemaVideo.pause();toast('短剧已暂停');}}
+let cinemaVideo=null,cinemaHls=null,cinemaScreen=null,cinemaMask=null;
+let cinemaViewerOpen=false,cinemaSourceFailed=false,cinemaViewerVolume=1,cinemaViewerMuted=false;
+function buildCinema(g,x,z,w,d){buildCinema.center={x,z};buildCinema.roomGroup=g;box(w-.5,4.4,.12,fitMaterial(2),0,2.4,-d/2+.8,g);cinemaMask=framedArtPlane(w-3,2.6,new THREE.MeshBasicMaterial({color:0x14181b}),0,2.5,-d/2+1,0,g);
+ const cinemaTitle=textTexture('海风影院 / 完整短剧','#172829','#f6e2b4');
+ cinemaScreen=plane(1,1,new THREE.MeshBasicMaterial({map:cinemaTitle}),0,0,.014,0,cinemaMask);
+ fitCinemaScreen(cinemaTitle.image.width/cinemaTitle.image.height);
+ if(cinemaVideo?.readyState>=2)projectCinemaVideo(cinemaVideo);for(let row=0;row<3;row++)for(const side of [-1,1])for(let col=0;col<3;col++){const xx=side*(1.5+col*1.25),zz=-1+row*1.8;box(.9,.16,.8,simple(0x6e3d42),xx,.65,zz,g);box(.9,.85,.16,simple(0x6e3d42),xx,1,zz+.4,g);wallCollider(x+xx,z+zz,.9,1.0,'影院座椅',.2,1.3);}roomAction('影院 · 播放 / 暂停短剧',x,z+3,.2,toggleCinema);roomAction('影院 · 全屏观看完整短剧',x,z-3,.2,()=>showWork(9));const n={name:'影院值班员 · 小映',short:'室内影院',x:x+5,z:z+4,role:'district-cinema',color:0xbd9c93};npcs.push(n);newDistrictNpcs.push(n);}
+function fitCinemaScreen(aspect){
+ if(!cinemaMask||!(aspect>0))return;
+ const bounds=cinemaMask.geometry.parameters;
+ const height=Math.min(bounds.height,bounds.width/aspect);
+ cinemaScreen.scale.set(height*aspect,height,1);
+}
+function updateCinemaSound(){
+ if(!cinemaVideo||cinemaViewerOpen||!buildCinema.center)return;
+ const inside=indoor?.group===buildCinema.roomGroup&&groundAt(playerPos.x,playerPos.z)<1;
+ const distance=Math.hypot(playerPos.x-buildCinema.center.x,playerPos.z-buildCinema.center.z);
+ cinemaVideo.muted=!inside;
+ cinemaVideo.volume=inside?Math.max(0,.65*(1-distance/28)):0;
+}
+function projectCinemaVideo(video){
+ if(cinemaVideo!==video||!cinemaScreen||cinemaScreen.material.map?.image===video)return;
+ const previous=cinemaScreen.material.map;
+ const texture=new THREE.VideoTexture(video);texture.colorSpace=THREE.SRGBColorSpace;
+ cinemaScreen.material.map=texture;cinemaScreen.material.needsUpdate=true;
+ previous?.dispose();fitCinemaScreen(video.videoWidth/video.videoHeight);
+}
+function getCinemaVideo(){
+ if(cinemaVideo&&!cinemaSourceFailed)return cinemaVideo;
+ if(cinemaVideo){
+  cinemaVideo.pause();cinemaHls?.destroy();cinemaHls=null;
+  cinemaVideo.removeAttribute('src');cinemaVideo.load();
+ }
+ const video=document.createElement('video');cinemaVideo=video;cinemaSourceFailed=false;
+ video.playsInline=true;video.crossOrigin='anonymous';video.preload='metadata';
+ function failed(message){
+  if(cinemaVideo!==video)return;
+  cinemaSourceFailed=true;
+  const label=document.querySelector('#dramaError');
+  if(cinemaViewerOpen&&label)label.textContent=message;else toast(message);
+ }
+ video.addEventListener('error',()=>failed('短剧加载失败，可重新打开或下载完整版。'));
+ video.addEventListener('loadeddata',()=>projectCinemaVideo(video),{once:true});
+ video.addEventListener('resize',()=>{if(cinemaVideo===video)fitCinemaScreen(video.videoWidth/video.videoHeight);});
+ cinemaHls=connectDramaSource(video,failed);
+ return video;
+}
+function openCampusCinemaViewer(slot){
+ cinemaViewerOpen=true;
+ const video=getCinemaVideo();
+ video.controls=true;video.dataset.drama='';video.volume=cinemaViewerVolume;video.muted=cinemaViewerMuted;
+ slot.replaceWith(video);
+}
+function closeCampusCinemaViewer(){
+ if(!cinemaViewerOpen)return;
+ const video=cinemaVideo;
+ cinemaViewerVolume=video.volume;cinemaViewerMuted=video.muted;
+ video.pause();video.remove();video.controls=false;delete video.dataset.drama;
+ cinemaViewerOpen=false;updateCinemaSound();
+}
+function toggleCinema(){
+ const video=getCinemaVideo();if(cinemaSourceFailed){showWork(9);return;}
+ updateCinemaSound();
+ if(video.paused)video.play().then(()=>toast('影院放映中 · E 可暂停')).catch(()=>toast('短剧暂未播放，请再按 E 重试'));
+ else{video.pause();toast('短剧已暂停');}
+}
 const districtStreet=makeStreet;makeStreet=async function(){await campusYield();await districtStreet();for(const tree of cherryTrees){if(campusBudgetExceeded())await campusYield();tree.userData.noAutoCollision=true;}for(const o of [...scene.children]){if(campusBudgetExceeded())await campusYield();if(o.isMesh&&o.geometry?.type==='PlaneGeometry'&&Math.abs(o.position.x+15)<.01&&Math.abs(o.position.z-9)<.01)o.removeFromParent();}
  let serial=0;for(const g of [...buildings]){if(campusBudgetExceeded())await campusYield();if(g.userData?.name==='天美艺术街区 · 展坊')fitArcade(g,serial++);}
  for(const room of [...interiors]){if(campusBudgetExceeded())await campusYield();room.group?.traverse(o=>{if(o.isMesh&&o.geometry?.type==='BoxGeometry'&&o.geometry.parameters.height>=2&&o.geometry.parameters.height<=4.8&&!o.userData.windowFinish&&!o.material?.transparent&&o.material?.map?.name!=='portfolio') {const p=o.geometry.parameters;if(p.width<.4||p.depth<.4)o.material=fitMaterial(0);}});if(room.group?.userData.shopName)fitUpperFloors(room,10.8);else if(room.index===0)fitUpperFloors(room,19.2);else if(room.index===11)fitUpperFloors(room,10.8);else if(room.name.startsWith('天津美术学院美术馆'))fitUpperFloors(room,15);}
@@ -204,6 +267,6 @@ updateInteriors=function(dt){
  if(nearHotspot){$('#hint').textContent=$('#interact').textContent='E · '+nearHotspot.title;$('#interact').disabled=false;}
  if(currentStorey)$('#roomBadge').textContent='室内 / '+currentStorey.room.name+' · '+(currentStorey.index+1)+'F · 电梯可返回一楼';
 };
-const districtUpdate=updateExpansion;updateExpansion=function(dt){if(liftJourney){const j=liftJourney;j.elapsed+=dt;const t=Math.min(1,j.elapsed/j.duration),s=t*t*(3-2*t);currentStorey.y=THREE.MathUtils.lerp(j.from,j.to,s);playerPos.x=j.lift.x;playerPos.z=j.lift.z;keys={};jumpHeight=0;j.lift.cabin.position.y=currentStorey.y;if(t===1){currentStorey.y=j.to;currentStorey.index=j.index;if(j.index===0)currentStorey=null;liftJourney=null;toast('电梯已到站 · 沿中央开口走出');}}districtUpdate(dt);if(cinemaVideo&&!cinemaVideo.paused){const distance=Math.hypot(playerPos.x-buildCinema.center.x,playerPos.z-buildCinema.center.z);cinemaVideo.volume=distance>28?0:Math.max(0,.65*(1-distance/28));}};
+const districtUpdate=updateExpansion;updateExpansion=function(dt){if(liftJourney){const j=liftJourney;j.elapsed+=dt;const t=Math.min(1,j.elapsed/j.duration),s=t*t*(3-2*t);currentStorey.y=THREE.MathUtils.lerp(j.from,j.to,s);playerPos.x=j.lift.x;playerPos.z=j.lift.z;keys={};jumpHeight=0;j.lift.cabin.position.y=currentStorey.y;if(t===1){currentStorey.y=j.to;currentStorey.index=j.index;if(j.index===0)currentStorey=null;liftJourney=null;toast('电梯已到站 · 沿中央开口走出');}}districtUpdate(dt);if(cinemaVideo&&!cinemaVideo.paused)updateCinemaSound();};
 const groundCapsuleTest=hitCapsuleActor;hitCapsuleActor=function(a,x,z,r=.3){if(Math.abs(a.group.position.y-groundAt(x,z))>1.8)return false;return groundCapsuleTest(a,x,z,r);};
 const districtHome=$('#home').onclick;$('#home').onclick=()=>{currentStorey=null;liftJourney=null;districtHome();};

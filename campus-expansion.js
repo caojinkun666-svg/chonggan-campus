@@ -1,4 +1,17 @@
 'use strict';
+const portfolioTextures=new Map();
+function portfolioPlane(page,maxWidth,maxHeight,finish,x,y,z,rx,parent){
+ let map=portfolioTextures.get(page);
+ if(!map){
+  map=new THREE.TextureLoader().load('assets/works/page-'+String(page).padStart(2,'0')+'.webp');
+  map.colorSpace=THREE.SRGBColorSpace;
+  portfolioTextures.set(page,map);
+ }
+ // Pages 10–20 are 1600×900 presentation slides. The other boards are 1500×1061.
+ const aspect=page>=10&&page<=20?1600/900:1500/1061;
+ const width=Math.min(maxWidth,maxHeight*aspect);
+ return framedArtPlane(width,width/aspect,new THREE.MeshStandardMaterial({...finish,map}),x,y,z,rx,parent);
+}
 function framedArtPlane(w,h,material,x,y,z,rx,parent) {
  const art=plane(w,h,material,x,y,z,rx,parent);
  window.campusFrames?.mount(art,w,h,'prism');
@@ -65,9 +78,9 @@ function buildAccessibleBuilding(x,z,w,d,h,color,name,index){
  const light=new THREE.PointLight(0xffecd1,18,25,2);light.position.set(x,3.35,z);scene.add(light);for(const dx of [-w*.28,w*.28]){box(1.5,.035,.55,new THREE.MeshStandardMaterial({color:0xfff5d8,emissive:0xfff0c1,emissiveIntensity:1.5}),dx,3.99,0,group,false);cyl(.018,.018,.65,materials.darkMetal,dx,3.65,-d*.2,group);cyl(.28,.45,.25,materials.darkMetal,dx,3.2,-d*.2,group);cyl(.31,.31,.02,new THREE.MeshStandardMaterial({color:0xffe6a6,emissive:0xffc56e,emissiveIntensity:1}),dx,3.06,-d*.2,group);}
  for(let slat=0;slat<Math.floor(w/.45);slat++)box(.05,1.05,.09,wood,-w/2+.25+slat*.45,.75,-d/2+.19,group);
  // Skirting, framed art and wall ribs use the existing PBR and portfolio textures.
- for(const side of [-1,1]){box(.06,.14,d-.3,wood,side*(w/2-.18),.3,0,group);for(let k=0;k<3;k++){const t=new THREE.TextureLoader().load('assets/works/page-'+String((index===0?4:index===2?27:index===3?16:46)+k).padStart(2,'0')+'.webp');t.colorSpace=THREE.SRGBColorSpace;box(.08,1.55,2.1,wood,side*(w/2-.2),2.05,-d*.28+k*d*.25,group);const art=framedArtPlane(2,1.4,new THREE.MeshStandardMaterial({map:t,roughness:.8}),side*(w/2-.25),2.05,-d*.28+k*d*.25,0,group);art.rotation.y=-side*Math.PI/2;}}
+ for(const side of [-1,1]){box(.06,.14,d-.3,wood,side*(w/2-.18),.3,0,group);for(let k=0;k<3;k++){const page=(index===0?4:index===2?27:index===3?16:46)+k;box(.08,1.55,2.1,wood,side*(w/2-.2),2.05,-d*.28+k*d*.25,group);const art=portfolioPlane(page,2,1.4,{roughness:.8},side*(w/2-.25),2.05,-d*.28+k*d*.25,0,group);art.rotation.y=-side*Math.PI/2;}}
  if(index===0){
-  interiorFurniture(3,.85,2,wood,-2,.64,-1,group,'中央展台');const t=new THREE.TextureLoader().load('assets/works/page-04.webp');t.colorSpace=THREE.SRGBColorSpace;framedArtPlane(2.8,1.8,new THREE.MeshStandardMaterial({map:t,roughness:.7}),-2,1.08,-1,-Math.PI/2,group);
+  interiorFurniture(3,.85,2,wood,-2,.64,-1,group,'中央展台');portfolioPlane(4,2.8,1.8,{roughness:.7},-2,1.08,-1,-Math.PI/2,group);
   addHotspot('校准展览灯光',x-2,z+1,()=>storyObject('exhibition','山水与人的故事','三张展板沿着参观动线重新排列，暖光依次亮起。展览的开场已经准备好。'), 'exhibition');
   addHotspot('浏览馆藏作品',x+3,z-3,()=>showWork(0));
  }else if(index===2){

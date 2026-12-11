@@ -200,8 +200,9 @@ function actBasket(t,players){
  }
  basketBall.rotation.set(t*3.7,0,t*1.5);
 }
+const rallyDuration=2.04;
 function actTennis(t,players){
- const duration=2.04,segment=Math.floor(t/duration),sender=segment%2,q=(t/duration)%1;
+ const duration=rallyDuration,segment=Math.floor(t/duration),sender=segment%2,q=(t/duration)%1;
  const sweet=[];
  for(const [i,a] of players.entries()){
   const side=i?1:-1,elapsed=((t/duration-i)%2+2)%2;
@@ -218,6 +219,9 @@ function actTennis(t,players){
   const hand=courtHand(a,'Right'),direction=new THREE.Vector3(.87+.12*prep-.65*follow,.25-.58*prep+.51*follow,.72*prep-.7*follow-.26).normalize().applyQuaternion(a.group.quaternion);
   a.racket.position.copy(hand);a.racket.quaternion.setFromUnitVectors(courtUp,direction);
   a.racket.rotateY(a.group.rotation.y+.28+follow*.5);
+  const wrist=a.lifeBones.get('RightHand').b;
+  a.racketGrip??=new THREE.Quaternion();
+  wrist.getWorldQuaternion(a.racketGrip).invert().multiply(a.racket.quaternion);
   sweet[i]=a.racket.position.clone().addScaledVector(direction,.43);
  }
  // A single shallow bounce in the receiving half follows each return.
@@ -226,18 +230,47 @@ function actTennis(t,players){
  if(q<.73)courtArc(tennisBall.position,start,bounce,q/.73,1.77);
  else courtArc(tennisBall.position,bounce,end,(q-.73)/.27,.31);
 }
+function updateTennisRally(t,team,interrupted){
+ if(interrupted||team.breakPoint){
+  let pause=team.breakPoint;
+  if(!pause){
+   const rallyTime=t-(team.startTime||0);
+   pause=team.breakPoint={since:t,drop:tennisBall.position.clone(),serve:Math.max(0,Math.round(rallyTime/rallyDuration))*rallyDuration};
+  }
+  for(const a of team){
+   const wrist=a.lifeBones.get('RightHand').b;
+   wrist.getWorldPosition(a.racket.position);
+   if(a.racketGrip)wrist.getWorldQuaternion(a.racket.quaternion).multiply(a.racketGrip);
+  }
+  const age=Math.max(0,t-pause.since);
+  tennisBall.position.copy(pause.drop);
+  tennisBall.position.y=Math.max(.279,pause.drop.y-4.9*age*age);
+  if(interrupted){delete pause.collect;return;}
+  if(tennisBall.position.y>.280)return;
+  pause.collect??=t;
+  const q=courtEase((t-pause.collect)/.72);
+  actTennis(pause.serve,team);
+  const handoff=tennisBall.position.clone();
+  tennisBall.position.copy(pause.drop);tennisBall.position.y=.279;
+  tennisBall.position.lerp(handoff,q);
+  if(q>=1){team.startTime=t-pause.serve;team.breakPoint=null;}
+  return;
+ }
+ actTennis(t-(team.startTime||0),team);
+}
 function updateCampusCourts(t,floor,observer=playerPos){
  for(const kind of ['basket','tennis']){
   const isBasket=kind==='basket',team=courtTeams[kind],ball=isBasket?basketBall:tennisBall;
   if(!ball||!team.length)continue;
   const playing=Math.abs(floor-.24)<1&&Math.hypot(observer.x+(isBasket?29:32),observer.z+(isBasket?23:53))<(campusTouchDevice?30:34);
   const interrupted=team.some(a=>a.ragdoll);
-  for(const a of team){a.model.visible=playing||!!a.ragdoll;a.bubble.visible=false;if(a.racket)a.racket.visible=playing&&!interrupted;}
-  ball.visible=playing&&!interrupted;
-  if(!ball.visible){team.lastTick=undefined;continue;}
+  for(const a of team){a.model.visible=playing||!!a.ragdoll;a.bubble.visible=false;if(a.racket)a.racket.visible=playing;}
+  ball.visible=playing&&(!isBasket||!interrupted);
+  if(!ball.visible||t<team.lastTick){team.lastTick=undefined;team.breakPoint=null;team.startTime=0;}
+  if(!ball.visible)continue;
   if(t>=team.lastTick&&t-team.lastTick<1/(campusTouchDevice?24:36))continue;
   team.lastTick=t;
-  if(isBasket)actBasket(t,team);else actTennis(t,team);
+  if(isBasket)actBasket(t,team);else updateTennisRally(t,team,interrupted);
  }
 }
 
