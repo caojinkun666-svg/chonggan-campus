@@ -1,6 +1,6 @@
 'use strict';
 const landscapeMaterials=new Map;
-function landscapeMaterial(i){if(landscapeMaterials.has(i))return landscapeMaterials.get(i);const t=new THREE.TextureLoader().load('campus-landscape-atlas.webp');t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(.5,.5);t.offset.set(i%2*.5,i<2?.5:0);const m=new THREE.MeshStandardMaterial({map:t,roughness:.85});landscapeMaterials.set(i,m);return m}
+function landscapeMaterial(i){if(landscapeMaterials.has(i))return landscapeMaterials.get(i);const t=campusTexture('campus-landscape-atlas.webp');t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(.5,.5);t.offset.set(i%2*.5,i<2?.5:0);const m=new THREE.MeshStandardMaterial({map:t,roughness:.85});landscapeMaterials.set(i,m);return m}
 const campusLandscapeBase=makeStreet;
 makeStreet=async function(){await campusYield();await campusLandscapeBase();
  // Remove the original central bench, temporary gate, and sparse fence.

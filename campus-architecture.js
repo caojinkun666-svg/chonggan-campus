@@ -1,7 +1,7 @@
 'use strict';
 // Exterior reconstruction from the supplied aerial footage; no surveyed dimensions.
 const campusMaterialCache=new Map();
-function campusAtlas(index){if(campusMaterialCache.has(index))return campusMaterialCache.get(index);const t=new THREE.TextureLoader().load('campus-imagegen-atlas.webp');t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(.5,.5);t.offset.set(index%2*.5,index<2?.5:0);t.anisotropy=8;const m=new THREE.MeshStandardMaterial({map:t,roughness:.88});campusMaterialCache.set(index,m);return m}
+function campusAtlas(index){if(campusMaterialCache.has(index))return campusMaterialCache.get(index);const t=campusTexture('campus-imagegen-atlas.webp');t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(.5,.5);t.offset.set(index%2*.5,index<2?.5:0);t.anisotropy=8;const m=new THREE.MeshStandardMaterial({map:t,roughness:.88});campusMaterialCache.set(index,m);return m}
 const academicWall=()=>simple(0xe1dac9),brickWall=()=>simple(0xad654d);
 let campusRoofTile;
 function firedClayRoof(){

@@ -180,7 +180,7 @@ buildBuilding=function(x,z,w,d,h,color,name,index){if(!name.startsWith('办公�
  box(.25,1.1,3.2,stone,-w/2,4.35,0,g);wallCollider(x-w/2,z,.25,3.2,'美术馆门楣',3.8,1.1);
  for(const dz of [-5,5])box(1.1,13,1.1,stone,-w/2-1,6.5,dz,g);box(1.1,1.1,11,stone,-w/2-1,12.4,0,g);box(3.4,.10,9,new THREE.MeshStandardMaterial({color:0xacc4be,transparent:true,opacity:.32,roughness:.21,metalness:.08,depthWrite:false}),-w/2-2,4.7,0,g);
  const sign=facadeSign('天津美术学院美术馆',x-w/2-1.1,3.8,z,6,-Math.PI/2);sign.scale.y=.45;
- for(let i=0;i<4;i++){const panelZ=-9+i*6;box(.15,2.4,3,simple(0xe6e1d6),0,1.8,panelZ,g);wallCollider(x,z+panelZ,.15,3,'馆内展墙',.2,3);museumLightRail(g,panelZ,i);campusMasonry.partitionEnds(g,panelZ);const work=workDefs[i],page=work.range[0];const art=portfolioPlane(page,2.5,1.7,{roughness:.85},-.085,1.9,panelZ,0,g);art.rotation.y=-Math.PI/2;addHotspot('馆藏 · '+work.title,x-1.6,z+panelZ,()=>showWork(i));}
+ for(let i=0;i<4;i++){const panelZ=-9+i*6;box(.15,2.4,3,simple(0xe6e1d6),0,1.8,panelZ,g);wallCollider(x,z+panelZ,.15,3,'馆内展墙',.2,3);museumLightRail(g,panelZ,i);campusMasonry.partitionEnds(g,panelZ);const work=workDefs[i],page=work.range[0];const art=portfolioPlane(page,2.5,1.7,{roughness:.85},-.085,1.9,panelZ,0,g);art.rotation.y=-Math.PI/2;addHotspot('馆藏 · '+work.title,x-1.6,z+panelZ,()=>showWork(i)).wallFace={x,normal:-1};}
  mountGalleryLabel(g,x,z);const light=new THREE.PointLight(0xffefdd,32,25,2);light.position.set(0,4,0);g.add(light);addHotspot('展厅说明',x-2,z+10,()=>{voiceClip=null;show('<h2>美术馆 · 校园感知展</h2><p>外立面参考作者提供的实拍；室内为展陈示意，尚无内部实拍依据。这里展示作者提供的作品，不代表美术馆现有馆藏。</p>')});return g;
 };
 const cherryTrees=[],grassPatches=[];let grassMaterial;
@@ -242,6 +242,7 @@ function mountGalleryLabel(group,x,z) {
  const card=plane(2.62,1.18,new THREE.MeshBasicMaterial({map:labelTexture}),.12,1.85,-9,0,group);
  card.rotation.y=Math.PI/2;card.name='庭院双份展签';
  galleryLabelSpot=addHotspot('阅读庭院展签',x+1.55,z-9,displayLabel);
+ galleryLabelSpot.wallFace={x,normal:1};
 }
 function displayLabel(){
  voiceClip=null;

@@ -1,7 +1,15 @@
 'use strict';
 // Versioned startup telemetry is available even when a later script fails.
-window.campusBuild='campus-36';
+window.campusBuild='campus-37';
 window.campusLoadState={version:window.campusBuild,stage:'正在准备校园',progress:0,models:0,started:performance.now(),events:[],errors:[]};
+async function resourceFetchUncached(url,kind='arrayBuffer'){const controller=new AbortController,timer=setTimeout(()=>controller.abort(),75000);try{const r=await fetch(url,{signal:controller.signal});if(!r.ok)throw Error('资源无法读取（'+r.status+'）：'+url);return await r[kind]();}catch(e){if(e.name==='AbortError')throw Error('资源下载超时，请检查网络后重试：'+url);throw e;}finally{clearTimeout(timer);}}
+const campusEarlyResources=new Map();function resourceFetch(url,kind='arrayBuffer'){const key=kind+':'+url;if(!campusEarlyResources.has(key)){const pending=resourceFetchUncached(url,kind);pending.catch(()=>{});campusEarlyResources.set(key,pending);}return campusEarlyResources.get(key);}
+// Start both character downloads before the renderer bundle on touch devices.
+if(location.protocol.startsWith('http')&&(navigator.maxTouchPoints>1||matchMedia('(pointer:coarse)').matches)){
+ for(const file of ['casual-male','casual-npc']){
+  resourceFetch('assets/models/'+file+'.glb');
+ }
+}
 let campusSliceStart=performance.now();
 let campusGraphicsInterrupted=false;
 function campusBudgetExceeded(){return performance.now()-campusSliceStart>8;}

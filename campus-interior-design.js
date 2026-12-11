@@ -2,7 +2,7 @@
 
 // Fit the registered rooms after architectural walls, exhibits and shop counters are in place.
 const campusInteriorDesign = (() => {
- const levels=[];
+ const levels=[], pending=[];
  const oak=0, felt=1, glaze=2, paper=3;
  const ink=0x393c3a, brass=0xbe9861, charcoal=0x504d46, shell=0xe4d9c8;
  const bookColors=[0x465c69,0x9f5141,0xb69560,0x51716a,0xd6c6ac];
@@ -74,11 +74,11 @@ const campusInteriorDesign = (() => {
   }
   return {group,place,piece,box,complete};
  }
- function walls(room,floor,b,theme){
+ function walls(room,floor,b,theme,wallMeshes){
   // Pick the inner lining of each real, uninterrupted side wall. A west-facing museum
   // entrance is split into short walls and is intentionally excluded by the length test.
   for(const side of [-1,1]){
-   const walls=room.group.children.filter(o=>{
+   const walls=wallMeshes.filter(o=>{
     const g=o.geometry?.parameters;return o.geometry?.type==='BoxGeometry'&&
      Math.abs(o.position.x-side*room.w)<.48&&g.width<.60&&g.depth>=2*room.d-.8&&
      o.position.y-g.height/2<=floor+.24&&o.position.y+g.height/2>=floor+2.5;
@@ -208,7 +208,6 @@ const campusInteriorDesign = (() => {
    b.box(0,.89,0,2.04,.075,.62,shell,theme==='museum'?paper:oak);
    b.place(0,.928,0,0,()=>display(b,theme,seed));
   });
-  wallCollider(room.x+x,room.z+z,.64,2.06,'室内陈列柜',floor,1.53);
   return {x:room.x+x,y:floor+1.04,z:room.z+z};
  }
  function cinema(room,b){
@@ -259,18 +258,26 @@ const campusInteriorDesign = (() => {
    if(!room.group||visited.has(room.group))continue;
    visited.add(room.group);
    const floors=lifts.find(l=>l.room.group===room.group)?.levels||[.2];
+   const wallMeshes=room.group.children.filter(o=>o.geometry?.type==='BoxGeometry'&&o.geometry.parameters.width<.60&&o.geometry.parameters.depth>=room.d*2-.8);
    for(const [storey,floor] of floors.entries()){
     if(campusBudgetExceeded())await campusYield();
-    const theme=classify(room,i,storey),b=builder(room,floor);
+    const theme=classify(room,i,storey);
+    const slot=!storey&&theme!=='cinema'?cabinetSlot(room,floor):null;
+    if(slot)wallCollider(room.x+slot.x,room.z+slot.z,.64,2.06,'室内陈列柜',floor,1.53);
+    pending.push({room,i,storey,floor,theme,wallMeshes,slot});
+   }
+  }
+ }
+ function furnish({room,i,storey,floor,theme,wallMeshes,slot}){
+    const b=builder(room,floor);
     b.group.name=room.name+' · '+(storey+1)+'F 室内陈设';
     b.group.userData.interiorTheme=theme;b.group.userData.roomName=room.name;
-    walls(room,floor,b,theme);
+    walls(room,floor,b,theme,wallMeshes);
     let focus;
     if(storey)focus=fitUpper(room,floor,b,theme,storey,i);
     else if(theme==='cinema'){
      cinema(room,b);focus={x:room.x+3,y:floor+.9,z:room.z-.8};
     }else{
-     const slot=cabinetSlot(room,floor);
      if(slot)focus=fitCabinet(room,floor,b,theme,slot,i);
      else if(room.group.userData.shopName){
       const outer=room.group.userData.districtInfill;
@@ -282,9 +289,7 @@ const campusInteriorDesign = (() => {
     if(!storey&&room.index===0)foldedPaperMobile(b);
     b.complete();
     levels.push({room,floor,theme,focus:focus||{x:room.x-room.w+.4,y:floor+.82,z:room.z},group:b.group});
-   }
-  }
-  visibility(true);
+
  }
  let last=-1;
  function visibility(force=false){
@@ -292,6 +297,15 @@ const campusInteriorDesign = (() => {
   if(!force && now-last<200)return;
   last=now;
   const px=playerPos.x,pz=playerPos.z,py=typeof hero==='undefined'||!hero?.position ? .2:hero.position.y;
+  let next=-1,nearest=Infinity;
+  for(let i=0;i<pending.length;i++){
+   const {room,floor}=pending[i];
+   if(Math.abs(py-floor)>4.1)continue;
+   const dx=Math.max(0,Math.abs(px-room.x)-room.w),dz=Math.max(0,Math.abs(pz-room.z)-room.d);
+   const distance=dx*dx+dz*dz+.1*Math.abs(py-floor);
+   if(distance<18*18&&distance<nearest){nearest=distance;next=i;}
+  }
+  if(next>=0)furnish(pending.splice(next,1)[0]);
   for(const {room,floor,group} of levels){
    const dx=Math.max(0,Math.abs(px-room.x)-room.w),dz=Math.max(0,Math.abs(pz-room.z)-room.d);
    group.visible=dx*dx+dz*dz<20*20 && (floor<=1||Math.abs(py-floor)<4.1);

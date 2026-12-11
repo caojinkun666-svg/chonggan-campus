@@ -170,3 +170,14 @@
 
 .campus-site.campus-edge-look #world {cursor:none}
 .atlas-legend i.atlas-car {width:5px;height:9px;border-radius:2px;background:#518195;box-shadow:0 0 0 1px #d8e5d7}
+
+@media (any-pointer:coarse) {
+ .campus-site #toolbar button,.campus-site #actionButtons button,.campus-site #bottom #interact,
+ .campus-site #quests,.campus-site #compactTools {min-height:44px}
+ .campus-site #mapbox #expandMap,.campus-site.campus-compact #mapbox:not(.expanded) #expandMap {
+  width:44px;height:44px;min-width:44px
+ }
+ .campus-site .arrows {grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px)}
+ .campus-site .arrows button {min-width:44px;min-height:44px}
+ .campus-site #toolbar {max-height:48dvh;overflow-y:auto;overscroll-behavior:contain}
+}

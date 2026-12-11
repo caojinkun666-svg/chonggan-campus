@@ -2,7 +2,7 @@
 // Exhibition fit-out: designed interiors rather than a claim of surveyed restoration.
 const fittedRooms=[],lifts=[],newDistrictNpcs=[];let currentStorey=null,liftJourney=null;
 const interiorMats=new Map;
-function fitMaterial(i){if(interiorMats.has(i))return interiorMats.get(i);const t=new THREE.TextureLoader().load('campus-interiors.webp');t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(.5,.5);t.offset.set(i%2*.5,i<2?.5:0);const m=new THREE.MeshStandardMaterial({map:t,roughness:.86,side:THREE.DoubleSide});interiorMats.set(i,m);return m;}
+function fitMaterial(i){if(interiorMats.has(i))return interiorMats.get(i);const t=campusTexture('campus-interiors.webp');t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(.5,.5);t.offset.set(i%2*.5,i<2?.5:0);const m=new THREE.MeshStandardMaterial({map:t,roughness:.86,side:THREE.DoubleSide});interiorMats.set(i,m);return m;}
 function wallArt(g,x,y,z,page,rotation=0,w=2.1){const p=portfolioPlane(page,w,1.35,{roughness:.8,side:THREE.DoubleSide},x,y,z,0,g);p.rotation.y=rotation;return p;}
 function roomAction(title,x,z,y,fn){const h=addHotspot(title,x,z,fn);h.floorY=y;h.mark.position.y=y+1.8;h.mark.scale.set(1.4,.35,1);return h;}
 function liftMenu(l){if(driving||liftJourney)return;voiceClip=null;show('<small>电梯 / '+l.name+'</small><h2>选择楼层</h2><p>进入轿厢后平稳升降，到站后可以走出参观。楼层为创作展陈示意。</p><div class="actions">'+l.levels.map((y,i)=>'<button data-storey="'+i+'">'+(i+1)+'F · '+['入口展厅','作品画廊','创作工作室','阅读展厅','观景展厅'][i]+'</button>').join('')+'</div>');content.querySelectorAll('[data-storey]').forEach(b=>b.onclick=()=>{const to=+b.dataset.storey,from=groundAt(playerPos.x,playerPos.z);panel.close();keys={};jumpHeight=0;grounded=true;currentStorey={room:l.room,y:from,index:to};playerPos.x=l.x;playerPos.z=l.z;liftJourney={lift:l,from,to:l.levels[to],elapsed:0,duration:1.2+Math.abs(l.levels[to]-from)/3,index:to};toast('电梯运行中 · 前往 '+(to+1)+'F');});}
@@ -256,15 +256,16 @@ updateInteriors=function(dt){
   const dy=Math.abs((h.floorY??.2)-y),d=Math.hypot(playerPos.x-h.x,playerPos.z-h.z);
   const mark=h.mark,p=mark.position;
   const depth=-(view[2]*p.x+view[6]*p.y+view[10]*p.z+view[14]);
-  mark.visible=d<8&&dy<1.5&&depth>1;
+  const accessible=hotspotAccessible(h);
+  mark.visible=accessible&&d<8&&dy<1.5&&depth>1;
   if(mark.visible){
    const fullWidth=mark.userData.fullWidth??(mark.userData.fullWidth=mark.scale.x);
    const width=Math.min(fullWidth,depth*.23*Math.min(1,camera.aspect));
    mark.scale.set(width,width/4,1);
   }
-  if(d<closest&&dy<1.5&&!driving){nearHotspot=h;closest=d;}
+  if(accessible&&d<closest&&dy<1.5&&!driving){nearHotspot=h;closest=d;}
  }
- if(nearHotspot){$('#hint').textContent=$('#interact').textContent='E · '+nearHotspot.title;$('#interact').disabled=false;}
+ if(nearHotspot){$('#hint').textContent=$('#interact').textContent=hotspotPrompt(nearHotspot.title);$('#interact').disabled=false;}
  if(currentStorey)$('#roomBadge').textContent='室内 / '+currentStorey.room.name+' · '+(currentStorey.index+1)+'F · 电梯可返回一楼';
 };
 const districtUpdate=updateExpansion;updateExpansion=function(dt){if(liftJourney){const j=liftJourney;j.elapsed+=dt;const t=Math.min(1,j.elapsed/j.duration),s=t*t*(3-2*t);currentStorey.y=THREE.MathUtils.lerp(j.from,j.to,s);playerPos.x=j.lift.x;playerPos.z=j.lift.z;keys={};jumpHeight=0;j.lift.cabin.position.y=currentStorey.y;if(t===1){currentStorey.y=j.to;currentStorey.index=j.index;if(j.index===0)currentStorey=null;liftJourney=null;toast('电梯已到站 · 沿中央开口走出');}}districtUpdate(dt);if(cinemaVideo&&!cinemaVideo.paused)updateCinemaSound();};

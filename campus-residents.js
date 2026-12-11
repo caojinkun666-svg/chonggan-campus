@@ -46,7 +46,7 @@ async function fitCampusResidents() {
  const placed=[], cast=actors.filter(a=>a!==heroActor && a.group.parent===scene);
  const fixed=a=>['study','tennis','basket'].includes(a.lifeSpec?.type);
  const obstacles=[...colliders,...campusRoomProps()];
- const parked=cars.filter(c=>c.parked).map(c=>carShape(c));
+ const parked=reservedCampusParking;
  function roomAt(x,z) {
   return interiors.find(r=>Math.abs(x-r.x)<r.w-.18 && Math.abs(z-r.z)<r.d-.18);
  }

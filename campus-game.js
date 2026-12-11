@@ -67,10 +67,8 @@ function show(html) {
  const media = !!content.querySelector('video, iframe.mini-game');
  panel.classList.toggle('media-mode', media);
  panel.classList.toggle('exhibit-mode', !!content.querySelector('.list, .gallery, .project-reader, img, video, iframe.mini-game, [data-work-launch]'));
- if (media) {
-  stopVoice();
-  if (driving) {driving.speed = 0; stopEngine();}
- }
+ if (media) stopVoice();
+ if (driving) {driving.speed=0;stopEngine();}
  if (!panel.open) panel.showModal();
  panel.scrollTop = 0;
  voiceControls(!media);

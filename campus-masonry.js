@@ -252,21 +252,38 @@ const campusMasonry=(()=>{
   for(const s of [-1,1])part('stone',0xd0c6b6,w,1.65,depth+s*1.49,.27,2.80,.12);
   part('stone',0xd9cebe,w,.45,depth,.25,.48,3);
  }
+ const outerDetails=[];
  async function flush(){
   for(const s of shells){
    if(campusBudgetExceeded())await campusYield();
-   buildShell(s);
+   if(campusLowQuality&&s.outer){
+    const proxy=new THREE.Mesh(unit,facadeMaterial(outerDetails.length%4));
+    proxy.scale.set(s.w,s.height-s.base,s.d);proxy.position.y=(s.height+s.base)/2;
+    s.g.add(proxy);outerDetails.push({s,proxy});
+   }else buildShell(s);
   }
   const color=new THREE.Color();
   for(const [key,cell] of cells){
    if(campusBudgetExceeded())await campusYield();
+   installCell(key,cell,color);
+  }
+  cells.clear();
+ }
+ function installCell(key,cell,color){
    const [geo,mat]=kits[cell.type],inst=new THREE.InstancedMesh(geo,mat,cell.matrices.length);
    inst.name='校园实体 / '+key;inst.userData.noAutoCollision=true;
    cell.matrices.forEach((m,i)=>{inst.setMatrixAt(i,m);inst.setColorAt(i,color.setHex(cell.colors[i]));});
    inst.castShadow=cell.type!=='glass'&&cell.type!=='clear'&&cell.type!=='flower';inst.receiveShadow=true;inst.computeBoundingSphere();scene.add(inst);
    if(cell.type==='flower')flowerCells.push(inst);
-  }
-  cells.clear();
+ }
+ function detailNearbyBlock(){
+  const index=outerDetails.findIndex(({s})=>Math.hypot(s.g.position.x-playerPos.x,s.g.position.z-playerPos.z)<58);
+  if(index<0)return;
+  const [{s,proxy}]=outerDetails.splice(index,1);
+  buildShell(s);
+  const color=new THREE.Color();
+  for(const [key,cell] of cells)installCell(key,cell,color);
+  cells.clear();proxy.removeFromParent();
  }
  function floweringCherry(g,height){
   let seed=Math.trunc((g.position.x+142)*7789+(g.position.z+137)*347);
@@ -310,7 +327,7 @@ const campusMasonry=(()=>{
  }
  let nextLod=0;
  function updateTrees(){
-  const now=performance.now();if(now<nextLod)return;nextLod=now+300;
+  const now=performance.now();if(now<nextLod)return;nextLod=now+300;detailNearbyBlock();
   for(const tree of flowerCells){
    const distance=tree.boundingSphere.center.distanceToSquared(camera.position);
    tree.visible=distance<130*130;

@@ -1,6 +1,6 @@
 'use strict';
 const museumMaterialCache=new Map;
-function realisticMuseumMaterial(index){if(museumMaterialCache.has(index))return museumMaterialCache.get(index);const t=new THREE.TextureLoader().load('campus-museum-atlas.webp');t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(.5,.5);t.offset.set(index%2*.5,index<2?.5:0);const m=new THREE.MeshStandardMaterial({map:t,roughness:index===1?.25:.85,metalness:index===1?.3:0});museumMaterialCache.set(index,m);return m;}
+function realisticMuseumMaterial(index){if(museumMaterialCache.has(index))return museumMaterialCache.get(index);const t=campusTexture('campus-museum-atlas.webp');t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(.5,.5);t.offset.set(index%2*.5,index<2?.5:0);const m=new THREE.MeshStandardMaterial({map:t,roughness:index===1?.25:.85,metalness:index===1?.3:0});museumMaterialCache.set(index,m);return m;}
 const museumBuild=buildBuilding;
 buildBuilding=function(x,z,w,d,h,color,name,index){if(!name.startsWith('办公楼'))return museumBuild(x,z,w,d,h,color,name,index);
  const group=new THREE.Group;group.position.set(x,0,z);scene.add(group);buildings.push(group);

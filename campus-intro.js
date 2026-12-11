@@ -68,6 +68,7 @@ function isReady() {
 }
 
 let phase = 'play', played = false, chosen = 'explorer';
+let enterWhenReady=false;
 let storyElapsed = 0, storyClock = null, chapter = -1;
 const read = (key, fallback) => { try { return localStorage.getItem(key) || fallback; } catch { return fallback; } };
 const save = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
@@ -97,9 +98,9 @@ function changePhase(next) {
   const returningFromLibrary = phase === 'library';
   if (returningFromLibrary) releaseLibraryVideo();
   if (stopDream) {stopDream();stopDream=null;}
-  phase = next;
+  phase = next;enterWhenReady=false;
   overlay.dataset.phase = phase;
-  overlay.classList.toggle('story-live', phase === 'story' && !!window.campusIntroCameraReady);
+  overlay.classList.toggle('story-live', phase === 'story' && isReady() && !!window.campusIntroCameraReady);
   document.body.classList.toggle('campus-story-live',overlay.classList.contains('story-live'));
   const content = overlay.querySelector('.menu-content');
   const book = '<p class="menu-series">南苑 / 创作节之约</p>';
@@ -146,7 +147,7 @@ function syncRoles() {
     if (card.disabled && chosen===card.dataset.avatar) chosen='explorer';
   }
   for (const card of overlay.querySelectorAll('[data-avatar]')) card.setAttribute('aria-pressed',String(chosen===card.dataset.avatar));
-  overlay.querySelector('[data-menu="story"]').disabled=!isReady();
+
 }
 function sync() {
   if (!overlay) return;
@@ -161,6 +162,12 @@ function sync() {
   }
   if (phase==='character') syncRoles();
   if (phase!=='story') return;
+  const live=readyNow && !!window.campusIntroCameraReady;
+  overlay.classList.toggle('story-live',live);document.body.classList.toggle('campus-story-live',live);
+  if(enterWhenReady){
+    if(readyNow)enter(null);
+    return;
+  }
   const seconds=storyTime(), at=Math.min(2,Math.floor(seconds/4));
   const bars=overlay.querySelectorAll('.story-bars i');
   bars.forEach((bar,i)=>bar.style.setProperty('--progress',Math.min(1,Math.max(0,seconds/4-i))));
@@ -194,14 +201,26 @@ function closeIntro() {
   document.body.classList.remove('campus-menu-active','campus-story-live');
 }
 function enter(event) {
-  if (!isReady()) return;
+  if(!isReady()){
+    if(phase==='story'){
+      enterWhenReady=true;
+      const button=overlay.querySelector('[data-menu=enter]');
+      button.textContent='广场准备中 · 就绪后自动进入';button.disabled=true;
+    }
+    return;
+  }
+  if(phase==='story'){
+    if(!window.campusAvatarAvailable(chosen))chosen='explorer';
+    if(!window.applyCampusAvatar(chosen)){changePhase('character');note('请先停稳下车或起身，再切换人物。');return;}
+    activeAvatar=chosen;save('campus-play-avatar',chosen);
+  }
   played=true; closeIntro();
   const music=window.islandMusic;
   if (music?.getState().enabled && music.audio.paused) music.audio.play().catch(()=>{});
   if (typeof driving!=='undefined' && driving) startEngine();
   document.querySelector('#world')?.focus({preventScroll:true});
   // Pointer Lock must be requested in the entry button's trusted activation.
-  if (event.key!=='Escape' && (event.pointerType==='mouse' || (!event.pointerType && matchMedia('(any-pointer:fine)').matches))) window.requestCampusLook?.();
+  if (event && event.key!=='Escape' && (event.pointerType==='mouse' || (!event.pointerType && matchMedia('(any-pointer:fine)').matches))) window.requestCampusLook?.();
 }
 function menuClick(event) {
   const avatar=event.target.closest('[data-avatar]');
@@ -210,11 +229,7 @@ function menuClick(event) {
   switch(action) {
     case 'start': changePhase('character');break;
     case 'story':
-      if (!isReady()) return;
-      if (typeof window.applyCampusAvatar !== 'function' || window.applyCampusAvatar(chosen)===false) {
-        note('暂时无法切换人物。请先停稳下车或从座位起身，再回来选择。');return;
-      }
-      activeAvatar=chosen;save('campus-play-avatar',chosen);changePhase('story');break;
+      changePhase('story');break;
     case 'resume': case 'enter': enter(event);break;
     case 'settings':changePhase('settings');break;
     case 'library':changePhase('library');break;
@@ -294,6 +309,7 @@ function installMenuControls() {
 }
 window.campusIntro={open:openIntro,close:closeIntro,storyTime,getAvatar:()=>activeAvatar,
   get active(){return !!overlay;},get phase(){return phase;},get lookSensitivity(){return sensitivity;}};
+window.addEventListener('campus:stage',()=>{if(isReady()&&phase==='story'&&enterWhenReady)sync();});
 openIntro();
 if(document.readyState==='loading')addEventListener('DOMContentLoaded',installMenuControls,{once:true});
 else installMenuControls();

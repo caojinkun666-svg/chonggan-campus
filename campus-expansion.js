@@ -1,16 +1,34 @@
 'use strict';
-const portfolioTextures=new Map();
+const portfolioTextures=new Map(), pendingPortfolio=new Map();
+let nextPortfolioCheck=0;
+function warmNearbyBoards(){
+ const now=performance.now();if(!pendingPortfolio.size||now<nextPortfolioCheck)return;
+ nextPortfolioCheck=now+180;
+ const point=new THREE.Vector3();
+ for(const [page,anchors] of pendingPortfolio){
+  if(!anchors.some(mesh=>{
+   mesh.getWorldPosition(point);
+   return Math.abs(point.y-hero.position.y)<5&&Math.hypot(point.x-playerPos.x,point.z-playerPos.z)<18;
+  }))continue;
+  pendingPortfolio.delete(page);
+  const texture=portfolioTextures.get(page);
+  new THREE.ImageLoader().load('assets/works/page-'+String(page).padStart(2,'0')+'.webp',
+   image=>{texture.image=image;texture.needsUpdate=true;},undefined,
+   ()=>{pendingPortfolio.set(page,anchors);nextPortfolioCheck=performance.now()+5000;});
+ }
+}
 function portfolioPlane(page,maxWidth,maxHeight,finish,x,y,z,rx,parent){
  let map=portfolioTextures.get(page);
  if(!map){
-  map=new THREE.TextureLoader().load('assets/works/page-'+String(page).padStart(2,'0')+'.webp');
+  map=new THREE.Texture();pendingPortfolio.set(page,[]);
   map.colorSpace=THREE.SRGBColorSpace;
   portfolioTextures.set(page,map);
  }
  // Pages 10–20 are 1600×900 presentation slides. The other boards are 1500×1061.
  const aspect=page>=10&&page<=20?1600/900:1500/1061;
  const width=Math.min(maxWidth,maxHeight*aspect);
- return framedArtPlane(width,width/aspect,new THREE.MeshStandardMaterial({...finish,map}),x,y,z,rx,parent);
+ const board=framedArtPlane(width,width/aspect,new THREE.MeshStandardMaterial({...finish,map}),x,y,z,rx,parent);
+ pendingPortfolio.get(page)?.push(board);return board;
 }
 function framedArtPlane(w,h,material,x,y,z,rx,parent) {
  const art=plane(w,h,material,x,y,z,rx,parent);
@@ -63,7 +81,11 @@ function stormTask(){
 function updateStormHud(){const el=$('#stormHud');if(el)el.innerHTML='<span>风暴前的创作节</span><strong>'+(stormStory.step===5?'开幕广播已送达':storySteps[stormStory.step].title)+'</strong><small>'+(stormStory.step===5?'街区重获光亮 · 支线完成':storySteps[stormStory.step].task)+'</small>'}
 function wallCollider(x,z,w,d,label='建筑墙体',y=.2,h=4){const c={x,z,w:w/2,d:d/2,minY:y,maxY:y+h,kind:'static',label};colliders.push(c);return c}
 function interiorFurniture(w,h,d,mat,x,y,z,group,kind){const m=box(w,h,d,mat,x,y,z,group);if(kind)wallCollider(group.position.x+x,group.position.z+z,w,d,kind,y-h/2,h);return m}
-function addHotspot(title,x,z,callback,story){const mark=label('E · '+title);mark.position.set(x,1.8,z);mark.scale.set(1.8,.45,1);scene.add(mark);const h={title,short:title,x,z,callback,story,mark};hotspots.push(h);return h}
+function hotspotAccessible(h){
+ return !h.wallFace||(playerPos.x-h.wallFace.x)*h.wallFace.normal>.075;
+}
+function hotspotPrompt(title){return (campusTouchDevice?'轻点 · ':'E · ')+title;}
+function addHotspot(title,x,z,callback,story){const mark=label(hotspotPrompt(title));mark.position.set(x,1.8,z);mark.scale.set(1.8,.45,1);scene.add(mark);const h={title,short:title,x,z,callback,story,mark};hotspots.push(h);return h}
 function buildAccessibleBuilding(x,z,w,d,h,color,name,index){
  const group=new THREE.Group;group.position.set(x,0,z);scene.add(group);const room={x,z,w:w/2,d:d/2,name,index,group};interiors.push(room);buildings.push(group);
  const wall=pbr('plaster',3,2,color),floor=pbr('paving',4,4,0xc8bda8),wood=materials.wood,half=(w-3)/2;
@@ -104,10 +126,10 @@ function buildAccessibleBuilding(x,z,w,d,h,color,name,index){
 }
 function storyObject(object,title,text){voiceClip=null;currentSpeaker=stormStory.step;const s=storySteps[stormStory.step],allowed=s?.object===object&&(object!=='battery'||stormStory.metMechanic);show('<small>室内互动 / 风暴前的创作节</small><h2>'+title+'</h2><p>'+text+'</p><div class="choice">'+(allowed?'找到当前故事线索。':stormStory.step===5?'支线已完成，可以继续使用这里的设施。':object==='battery'&&!stormStory.metMechanic?'先去天纬路南侧找维修师阿衡确认维修单。':'先完成上一条线索：'+s.task)+'</div><div class="actions">'+(allowed?'<button id="completeStory">'+(object==='radio'?'发送广播 · 完成支线':'完成这一步')+'</button>':'')+'<button id="leaveObject">继续探索</button></div>');if($('#completeStory'))$('#completeStory').onclick=()=>{stormAdvance(object);panel.close()};$('#leaveObject').onclick=()=>panel.close()}
 function shapeFromObject(object,kind,labelText){object.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(object,true);if(!Number.isFinite(b.min.x))return null;const size=b.getSize(new THREE.Vector3),center=b.getCenter(new THREE.Vector3);return{object,kind,label:labelText,box:b,x:center.x,z:center.z,w:size.x/2,d:size.z/2,minY:b.min.y,maxY:b.max.y}}
+function registerCampusVehicle(c){const b=shapeFromObject(c.model,'vehicle','跑车车身');const size=b.box.getSize(new THREE.Vector3);c.hitbox={kind:'oriented-box',halfX:size.x/2,halfZ:size.z/2,height:size.y};c.bodyVelocity=new THREE.Vector3;c.bounce=0;c.pitch=0;c.roll=0;c.lastImpact=-10;c.impactCount=0;c.rigidBody={mass:1250,pitchVelocity:0,rollVelocity:0,liftVelocity:0,yawVelocity:0};c.suspension=c.wheels.map(w=>({wheel:w,rest:w.position.y,offset:0,velocity:0}));modelHitboxes.push({kind:'vehicle',car:c});}
 async function initModelHitboxes(){await campusYield();
  for(const a of actors){if(campusBudgetExceeded())await campusYield();const bones=[];a.model.updateMatrixWorld(true);a.model.traverse(b=>{if(b.isBone&&/^(Hips|Spine\d*|Head|neck|Neck|LeftShoulder|RightShoulder|LeftToeBase|RightToeBase|LeftArm|RightArm|LeftForeArm|RightForeArm|LeftHand|RightHand|LeftUpLeg|RightUpLeg|LeftLeg|RightLeg|LeftFoot|RightFoot)$/.test(b.name))bones.push(b)});const segments=[];for(const bone of bones){if(campusBudgetExceeded())await campusYield();let parent=bone.parent;while(parent&&!bones.includes(parent)){if(campusBudgetExceeded())await campusYield();parent=parent.parent;}if(parent)segments.push({a:parent,b:bone,radius:/Arm|Hand/.test(bone.name)?.11:/Leg|Foot/.test(bone.name)?.13:.19});}a.hitbox={kind:'skeletal-capsules',bones,segments,radius:.26,height:1.85};modelHitboxes.push({kind:'character',actor:a});}
  for(const c of colliders){if(campusBudgetExceeded())await campusYield();modelHitboxes.push({...c,kind:'architecture'});}
- for(const c of cars){if(campusBudgetExceeded())await campusYield();const b=shapeFromObject(c.model,'vehicle','跑车车身');const size=b.box.getSize(new THREE.Vector3);c.hitbox={kind:'oriented-box',halfX:size.x/2,halfZ:size.z/2,height:size.y};c.bodyVelocity=new THREE.Vector3;c.bounce=0;c.pitch=0;c.roll=0;c.lastImpact=-10;c.impactCount=0;c.rigidBody={mass:1250,pitchVelocity:0,rollVelocity:0,liftVelocity:0,yawVelocity:0};c.suspension=c.wheels.map(w=>({wheel:w,rest:w.position.y,offset:0,velocity:0}));modelHitboxes.push({kind:'vehicle',car:c});}
  // Register solid street props by their rendered bounds; horizontal pavement,
  // signs, vegetation fronds and overhead wires do not block ground movement.
  for(const child of scene.children){if(campusBudgetExceeded())await campusYield();if(child.userData.noAutoCollision||buildings.includes(child)||actors.some(a=>a.group===child)||cars.some(c=>c.mesh===child))continue;let s=shapeFromObject(child,'prop','街道物件');if(!s||s.maxY<.65||s.minY>2.5||s.w>6||s.d>6||s.w<.04||s.d<.04||child.isSprite)continue;if(child.isGroup&&s.maxY>5&&s.w>1){s=shapeFromObject(child.children[0],'prop','棕榈树干');s.w+=.03;s.d+=.03;}if(child.isGroup||child.isMesh){if(child.isMesh&&!child.castShadow)continue;colliders.push(s);modelHitboxes.push(s)}}
@@ -188,12 +210,12 @@ function updateWeather(dt){weatherClock+=dt;const cycle=weatherClock%180,targetW
  if(skyDome)skyDome.rotation.y+=dt*.001;sun.intensity=3-overcast*.8-weatherWet*.7;scene.fog.color.setHex(weatherWet>.5?0x9baeb5:0xb3c4c6);scene.fog.near=70-weatherWet*20;
  const rain=makeWeather.rain,attr=rain.geometry.attributes.position;rain.visible=weatherWet>.02&&!indoor;rain.material.opacity=weatherWet*.32;for(let i=0;i<makeWeather.drops.length;i++){const d=makeWeather.drops[i];d.y-=dt*12;if(d.y<0)d.y=14;const x=playerPos.x+d.x,z=playerPos.z+d.z;attr.setXYZ(i*2,x,d.y,z);attr.setXYZ(i*2+1,x-.08,d.y+.5,z+.03)}attr.needsUpdate=true;$('#weather').textContent=(weatherMode==='auto'?'自动 · ':'')+(weatherWet>.4?'阵雨':overcast>.5?'多云':'晴朗')+' / 海风';
 }
-function updateInteriors(dt){indoor=interiors.find(r=>Math.abs(playerPos.x-r.x)<r.w-.22&&Math.abs(playerPos.z-r.z)<r.d-.18)||null;nearHotspot=null;let distance=2;for(const h of hotspots){const d=Math.hypot(playerPos.x-h.x,playerPos.z-h.z);h.mark.visible=d<8;h.mark.material.color.setHex(storyTarget()===h?0xffd27f:0xe3e9d8);if(!driving&&d<distance){distance=d;nearHotspot=h}}
+function updateInteriors(dt){indoor=interiors.find(r=>Math.abs(playerPos.x-r.x)<r.w-.22&&Math.abs(playerPos.z-r.z)<r.d-.18)||null;nearHotspot=null;let distance=2;for(const h of hotspots){const d=Math.hypot(playerPos.x-h.x,playerPos.z-h.z);h.mark.visible=d<8;h.mark.material.color.setHex(storyTarget()===h?0xffd27f:0xe3e9d8);if(!driving&&d<distance&&hotspotAccessible(h)){distance=d;nearHotspot=h}}
  const roomBadge=$('#roomBadge');roomBadge.hidden=!indoor;roomBadge.textContent=indoor?'室内 / '+indoor.name+' · 从敞开的门走回街道':'';
- if(indoor)$('#district').textContent=indoor.name+' · 室内';if(nearHotspot&&!driving&&!heroActor.ragdoll){$('#hint').textContent='E · '+nearHotspot.title;$('#interact').textContent='E · '+nearHotspot.title;$('#interact').disabled=false;}
+ if(indoor)$('#district').textContent=indoor.name+' · 室内';if(nearHotspot&&!driving&&!heroActor.ragdoll){$('#hint').textContent=hotspotPrompt(nearHotspot.title);$('#interact').textContent=hotspotPrompt(nearHotspot.title);$('#interact').disabled=false;}
  const s=storyTarget();if(s){$('#distance').textContent='◆ '+s.short+' · '+Math.round(Math.hypot(playerPos.x-s.x,playerPos.z-s.z))+' m';}
 }
 const baseInteract=interact;
-interact=function(){if(heroActor?.ragdoll)return;if(!driving&&!panel.open&&nearHotspot){nearHotspot.callback();return}baseInteract()};$('#interact').onclick=interact;
-function updateExpansion(dt){updatePhysics(panel.open?0:dt);updateWeather(dt);updateInteriors(dt);}
+interact=function(){if(heroActor?.ragdoll)return;if(!driving&&!panel.open&&nearHotspot&&hotspotAccessible(nearHotspot)){nearHotspot.callback();return}baseInteract()};$('#interact').onclick=interact;
+function updateExpansion(dt){if(!panel.open)stepCampusPhysics(dt,updatePhysics);updateWeather(dt);updateInteriors(dt);warmNearbyBoards();}
 async function initExpansion(){await campusYield();await initModelHitboxes();makeWeather();const baseGuide=$('#guide').onclick;$('#guide').onclick=()=>{baseGuide();const p=document.createElement('p');p.textContent='新增探索：四处标有“开放中”的建筑可直接从门口走入，靠近设备按 E 互动。新增支线“风暴前的创作节”从天纬路南侧的邮差风铃开始。车辆撞击会触发角色布娃娃、车身与悬挂反馈，人物稍后自动起身。H 切换碰撞框；右上角天气按钮可切换自动、晴朗、多云或阵雨。';content.append(p)};}

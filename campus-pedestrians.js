@@ -13,8 +13,8 @@ const campusPedestrians=(()=>{
  let baseline=0,clock=0,nextSelection=0,nextDistant=0,distant=null;
  const bodyRadius=.52,reach=1.10;
  function block(x,z,w,d){return {x,z,w,d};}
- function carBounds(c){
-  const s=carShape(c),sin=Math.abs(Math.sin(s.angle)),cos=Math.abs(Math.cos(s.angle));
+ function carBounds(s){
+  const sin=Math.abs(Math.sin(s.angle)),cos=Math.abs(Math.cos(s.angle));
   return block(s.x,s.z,s.w*cos+s.d*sin,s.w*sin+s.d*cos);
  }
  function roomAt(x,z){return interiors.some(r=>Math.abs(x-r.x)<r.w&&Math.abs(z-r.z)<r.d);}
@@ -262,7 +262,7 @@ const campusPedestrians=(()=>{
   const originals=actors.filter(a=>a!==heroActor && a.group.parent===scene && !a.promenade);
   baseline=originals.filter(a=>!a.lifeSpec && !roomAt(a.group.position.x,a.group.position.z)).length;
   const boxes=colliders.filter(c=>(c.minY??0)<2.04&&(c.maxY??Infinity)>.32).slice();
-  boxes.push(...roadBoxes,...interiors,...cars.filter(c=>c.parked).map(carBounds));
+  boxes.push(...roadBoxes,...interiors,...reservedCampusParking.map(carBounds));
   // Reserve the sports grounds, planting beds, curb crossing and courtyard gate.
   boxes.push(block(-29,-23,9,13),block(-32,-53,10,16),block(14,-6.8,2.8,2.4));
   for(const x of [9,19])for(const z of [-19,-12])boxes.push(block(x,z,3.65,2.25));

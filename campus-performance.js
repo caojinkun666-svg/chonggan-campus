@@ -26,8 +26,9 @@ const distantCabin=carShell([[-1.10,.77,.78,.73],[-.38,.77,1.15,.58],[.47,.76,1.
 function updateCarDetail(car,distance){
  // Hysteresis keeps the same silhouette and glazing when the player hovers at a boundary.
  const old=car.detailLevel;
- const level=car===driving||distance<(old===0?41:36)?0:
-  distance<(old===1?73:68)?1:distance<(old===2?124:120)?2:3;
+ const full=campusLowQuality?21:36,medium=campusLowQuality?38:68;
+ const level=car===driving||distance<full+(old===0?5:0)?0:
+  distance<medium+(old===1?5:0)?1:distance<(old===2?124:120)?2:3;
  if(old===level)return;
  car.detailLevel=level;
  car.model.visible=level<=1;
@@ -35,13 +36,41 @@ function updateCarDetail(car,distance){
  for(const part of car.cabinDetails)part.visible=level===0;
  if(car.npcDriver)car.npcDriver.group.visible=level<=1;
 }
-const performantInit=initExpansion;
-initExpansion=async function(){await campusYield();await performantInit();await fitCampusResidents();renderer.setPixelRatio(Math.min(devicePixelRatio,campusLowQuality?.8:1.1));sun.shadow.mapSize.set(campusTouchDevice?512:1024,campusTouchDevice?512:1024);await batchCampusStatic();for(const a of actors){if(campusBudgetExceeded())await campusYield();const update=a.group.updateMatrixWorld;a.group.updateMatrixWorld=function(force){if(a!==heroActor&&!a.ragdoll&&Math.hypot(this.position.x-playerPos.x,this.position.z-playerPos.z)>40)return;return update.call(this,force);};}for(const c of cars){if(campusBudgetExceeded())await campusYield();const g=new THREE.Group;g.userData.noAutoCollision=true;c.mesh.add(g);const body=new THREE.MeshLambertMaterial({color:c.bodyColor||0x71808a}),dark=new THREE.MeshLambertMaterial({color:0x253239});mesh(distantBody,body,0,0,0,g,false);mesh(distantCabin,dark,0,0,0,g,false);
+function addCampusCarDetail(c){const g=new THREE.Group;g.userData.noAutoCollision=true;c.mesh.add(g);const body=new THREE.MeshLambertMaterial({color:c.bodyColor||0x71808a}),dark=new THREE.MeshLambertMaterial({color:0x253239});mesh(distantBody,body,0,0,0,g,false);mesh(distantCabin,dark,0,0,0,g,false);
  c.cabinDetails=[];c.model.traverse(part=>{
   if(part.isMesh&&part.visible&&!part.children.length&&/interior|steering|nuts|brake|carpet|wiper|leather/i.test(part.name))c.cabinDetails.push(part);
- });const tireGeo=new THREE.CylinderGeometry(.30,.30,.19,10);tireGeo.rotateZ(Math.PI/2);const tires=new THREE.InstancedMesh(tireGeo,dark,4);let j=0;for(const x of [-.87,.87]){if(campusBudgetExceeded())await campusYield();for(const z of [-1.35,1.35]){if(campusBudgetExceeded())await campusYield();tires.setMatrixAt(j++,new THREE.Matrix4().makeTranslation(x,.3,z));}}g.add(tires);c.farModel=g;g.visible=false;}renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;};
+ });const tireGeo=new THREE.CylinderGeometry(.30,.30,.19,10);tireGeo.rotateZ(Math.PI/2);const tires=new THREE.InstancedMesh(tireGeo,dark,4);let j=0;for(const x of [-.87,.87]){for(const z of [-1.35,1.35]){tires.setMatrixAt(j++,new THREE.Matrix4().makeTranslation(x,.3,z));}}g.add(tires);c.farModel=g;g.visible=false;}
+async function prepareSpawnView(){
+ if(!renderer.extensions.has('KHR_parallel_shader_compile'))return;
+ camera.updateMatrixWorld();scene.updateMatrixWorld(true);
+ const frustum=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+ const samples=new THREE.Group(),seen=new Set();
+ scene.traverseVisible(o=>{
+  const m=o.material;
+  if(!o.isMesh||!m||Array.isArray(m)||!m.visible||!frustum.intersectsObject(o))return;
+  const key=[m.type,!!m.map,!!m.normalMap,!!m.emissiveMap,!!m.vertexColors,m.side,m.transparent,
+   !!o.isSkinnedMesh,!!o.isInstancedMesh,!!o.instanceColor,!!m.clearcoat,!!m.flatShading].join(',');
+  if(!seen.has(key)){seen.add(key);samples.add(o.clone(false));}
+ });
+ await renderer.compileAsync(samples,camera,scene);
+}
+const performantInit=initExpansion;
+initExpansion=async function(){await campusYield();await performantInit();await fitCampusResidents();renderer.setPixelRatio(Math.min(devicePixelRatio,campusLowQuality?.8:1.1));sun.shadow.mapSize.set(campusTouchDevice?512:1024,campusTouchDevice?512:1024);await batchCampusStatic();for(const a of actors){if(campusBudgetExceeded())await campusYield();const update=a.group.updateMatrixWorld;a.group.updateMatrixWorld=function(force){if(a!==heroActor&&!a.ragdoll&&Math.hypot(this.position.x-playerPos.x,this.position.z-playerPos.z)>40)return;return update.call(this,force);};}renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;};
 
-let qualityFrames=0,qualityTotal=0,qualityLast=0;const qualityUpdate=updateExpansion;updateExpansion=function(dt){qualityUpdate(dt);if(++qualityFrames%4===0)renderer.shadowMap.needsUpdate=true;const now=performance.now();campusFrameStats(now);if(qualityLast){qualityTotal+=Math.min(100,now-qualityLast);if(qualityFrames%90===0){const avg=qualityTotal/90,current=renderer.getPixelRatio(),next=avg>28?Math.max(campusLowQuality?.65:.75,current-.1):avg<19?Math.min(campusLowQuality?.85:1.1,current+.05):current;if(Math.abs(next-current)>.02)renderer.setPixelRatio(next);qualityTotal=0;}}qualityLast=now;for(const c of cars){const distance=Math.hypot(c.mesh.position.x-playerPos.x,c.mesh.position.z-playerPos.z);if(c.farModel)updateCarDetail(c,distance);}if(makeWeather.rain&&indoor)makeWeather.rain.visible=false;};
+let qualityFrames=0,qualityTotal=0,qualityLast=0,qualityCount=0;
+function adaptCampusResolution(now){
+ const gap=now-qualityLast;qualityLast=now;
+ if(gap<=0||gap>500){qualityTotal=qualityCount=0;return;}
+ qualityTotal+=gap;qualityCount++;
+ if(qualityTotal<750||qualityCount<6)return;
+ const mean=qualityTotal/qualityCount,current=renderer.getPixelRatio();
+ let next=current;
+ if(mean>32)next=Math.max(campusLowQuality?.5:.75,current-(mean>55?.16:.08));
+ if(mean<18)next=Math.min(campusLowQuality?.85:1.1,current+.035,devicePixelRatio);
+ if(Math.abs(next-current)>.02)renderer.setPixelRatio(next);
+ qualityTotal=qualityCount=0;
+}
+const qualityUpdate=updateExpansion;updateExpansion=function(dt){qualityUpdate(dt);if(++qualityFrames%4===0)renderer.shadowMap.needsUpdate=true;const now=performance.now();campusFrameStats(now);adaptCampusResolution(now);for(const c of cars){const distance=Math.hypot(c.mesh.position.x-playerPos.x,c.mesh.position.z-playerPos.z);if(c.farModel)updateCarDetail(c,distance);}if(makeWeather.rain&&indoor)makeWeather.rain.visible=false;};
 
 const campusFrameSamples=[];let campusStatsLast=0;
 function campusFrameStats(now){if(campusStatsLast&&now-campusStatsLast<1000)campusFrameSamples.push(now-campusStatsLast);campusStatsLast=now;if(campusFrameSamples.length>=120){const samples=campusFrameSamples.splice(0).sort((a,b)=>a-b);window.campusLoadState.performance={medianMs:+samples[Math.floor(samples.length*.5)].toFixed(1),p95Ms:+samples[Math.floor(samples.length*.95)].toFixed(1),drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,actors:actors.length,vehicles:cars.length,quality:campusLowQuality?'流畅':'标准'};}}

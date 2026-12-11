@@ -1,18 +1,33 @@
 'use strict';
 
 // Each space faces its access road. Keep the crossing and the gates clear.
-async function buildCampusParking() {
- const east=Math.PI/2, west=-east;
- const spaces=[
-  [-51,4.46,east], [-38,4.46,east], [-25,4.46,east], [-6,4.46,east],
-  [5,4.46,east], [46,4.46,east], [55,-4.46,west],
-  [-67,-34,0], [67,-30,Math.PI], [-34,-72.2,west], [28,-72.2,east]
+const campusEast=Math.PI/2,campusWest=-campusEast;
+const campusParkingSpaces=[
+  [-51,4.46,campusEast], [-38,4.46,campusEast], [-25,4.46,campusEast], [-6,4.46,campusEast],
+  [5,4.46,campusEast], [46,4.46,campusEast], [55,-4.46,campusWest],
+  [-67,-34,0], [67,-30,Math.PI], [-34,-72.2,campusWest], [28,-72.2,campusEast]
  ];
+const outerParkingSpaces=[[-67,12],[-67,43],[67,15],[67,38],[-64,69],[42,-72]].map(([x,z],i)=>[x,z,i%2?Math.PI:0]);
+const reservedCampusParking=[...campusParkingSpaces,...outerParkingSpaces].map(([x,z,angle])=>({x,z,angle,w:1.02,d:2.25}));
+const waitingParking=[];
+function parkWhenClear(x,z,heading,create){
+ const dx=playerPos.x-x,dz=playerPos.z-z,c=Math.cos(heading),s=Math.sin(heading);
+ if(groundAt(playerPos.x,playerPos.z)<2&&Math.abs(c*dx+s*dz)<1.4&&Math.abs(-s*dx+c*dz)<2.65){
+  waitingParking.push({x,z,heading,create});return;
+ }
+ create();
+}
+function releaseParking(){
+ const items=waitingParking.splice(0);
+ for(const {x,z,heading,create} of items)parkWhenClear(x,z,heading,create);
+}
+async function buildCampusParking(){
+ const spaces=campusParkingSpaces;
  const trim=simple(0xb7b8aa);
  for(let i=0;i<spaces.length;i++){
   if(campusBudgetExceeded())await campusYield();
   const [x,z,angle]=spaces[i];
-  const car=makeCar(carPalette[i%carPalette.length],{x,z},angle,true);
+  parkWhenClear(x,z,angle,()=>{makeCar(carPalette[i%carPalette.length],{x,z},angle,true).sign.visible=false;});
   const paint=new THREE.Group();
   paint.position.set(x,baseLevelGround(x,z)+.012,z);
   paint.rotation.y=-angle;paint.userData.noAutoCollision=true;scene.add(paint);
@@ -20,7 +35,7 @@ async function buildCampusParking() {
    box(.075,.008,.68,trim,side*1.22,0,end*2.42,paint,false);
    box(.55,.008,.075,trim,side*.98,0,end*2.72,paint,false);
   }
-  car.sign.visible=false;
+
  }
 }
 
